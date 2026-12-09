@@ -1,0 +1,42 @@
+import Link from "next/link";
+import { auth, signOut } from "@/auth";
+
+export async function Header() {
+  const session = await auth();
+  const user = session?.user;
+
+  return (
+    <header className="sticky top-0 z-30 border-b border-black/5 bg-sand/80 backdrop-blur">
+      <div className="container-page flex h-16 items-center justify-between gap-4">
+        <Link href="/" className="flex items-center gap-2 text-lg font-extrabold tracking-tight">
+          <span className="grid size-8 place-items-center rounded-xl bg-brand-600 text-white">Y</span>
+          Yadod<span className="text-brand-600">VIVU</span>
+        </Link>
+        <nav className="flex items-center gap-1 text-sm font-medium">
+          <Link href="/tours" className="rounded-lg px-3 py-2 hover:bg-black/5">Tour</Link>
+          {user ? (
+            <>
+              <Link href="/bookings" className="rounded-lg px-3 py-2 hover:bg-black/5">Đơn của tôi</Link>
+              {user.role === "admin" && (
+                <Link href="/admin" className="rounded-lg px-3 py-2 text-brand-700 hover:bg-brand-50">Quản trị</Link>
+              )}
+              <form
+                action={async () => {
+                  "use server";
+                  await signOut({ redirectTo: "/" });
+                }}
+              >
+                <button className="rounded-lg px-3 py-2 text-ink/60 hover:bg-black/5 hover:text-ink">Đăng xuất</button>
+              </form>
+            </>
+          ) : (
+            <>
+              <Link href="/login" className="rounded-lg px-3 py-2 hover:bg-black/5">Đăng nhập</Link>
+              <Link href="/register" className="rounded-xl bg-ink px-3.5 py-2 text-white hover:bg-ink/90">Đăng ký</Link>
+            </>
+          )}
+        </nav>
+      </div>
+    </header>
+  );
+}

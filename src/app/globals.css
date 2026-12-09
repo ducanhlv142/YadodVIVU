@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-brand-50: #eefbf7;
+  --color-brand-100: #d5f5ea;
+  --color-brand-500: #12a58a;
+  --color-brand-600: #0b8a73;
+  --color-brand-700: #0a6e5d;
+  --color-ink: #0f1f2e;
+  --color-sand: #f7f4ee;
+  --color-coral: #f06449;
+}
+
+@layer base {
+  body {
+    @apply bg-sand text-ink antialiased;
+  }
+  ::selection {
+    @apply bg-brand-100;
+  }
+}
+
+@utility container-page {
+  @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
+}
+
+@utility input {
+  @apply w-full rounded-xl border border-black/10 bg-white px-3.5 py-2.5 text-sm outline-none transition
+    focus:border-brand-500 focus:ring-4 focus:ring-brand-100;
+}
+
+@utility label {
+  @apply mb-1.5 block text-sm font-medium text-ink/80;
+}
