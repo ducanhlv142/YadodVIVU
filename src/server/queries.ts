@@ -94,6 +94,7 @@ export async function getTourBySlug(slug: string) {
     with: {
       destination: true,
       hotel: true,
+      images: { orderBy: (i, { asc }) => [asc(i.sortOrder)] },
       itinerary: { orderBy: (d, { asc }) => [asc(d.dayNumber)] },
       departures: {
         where: (d, { and, eq, gt }) => and(eq(d.status, "open"), gt(d.startDate, todayVN())),

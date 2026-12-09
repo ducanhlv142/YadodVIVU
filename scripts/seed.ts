@@ -6,6 +6,7 @@ import {
   destinations,
   hotels,
   tourDepartures,
+  tourImages,
   tourItineraryDays,
   tours,
   users,
@@ -22,6 +23,25 @@ function addDays(base: Date, days: number) {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
+
+/**
+ * Ảnh thật từ Unsplash (giấy phép Unsplash: dùng miễn phí, không bắt buộc ghi nguồn).
+ * Đã kiểm tra từng link load được. Ảnh Unsplash+ (trả phí) đã được loại ra.
+ */
+const IMG = {
+  daNangGoldenBridge: "photo-1603852452378-a4e8d84324a2", // Cầu Vàng, Bà Nà
+  daNangBridge: "photo-1559592413-7cec4d0cae2b",
+  daNangDragonBridge: "photo-1781963577464-aae78aa7be67", // Cầu Rồng
+  hoiAnLanterns: "photo-1563354860-799d15199ac3", // đèn lồng Hội An
+  phuQuocBeach: "photo-1758737922322-b806a5c431a3",
+  phuQuocSunsetTown: "photo-1779513694945-ca77ad0c3eaa", // tháp đồng hồ hoàng hôn
+  phuQuocCanal: "photo-1746292448726-9e75b5f1067d",
+  saPaTerraces: "photo-1570366583862-f91883984fde", // ruộng bậc thang
+  saPaMountains: "photo-1531737212413-667205e1cda7",
+  haLongBoats: "photo-1643029891412-92f9a81a8c16", // thuyền giữa núi đá vôi
+  haLongSunset: "photo-1764645859246-8c6db98330a7",
+  haLongKayakCave: "photo-1697850084120-4896a446a04d", // chèo kayak trong hang
+} as const;
 
 async function main() {
   if (process.env.NODE_ENV === "production") throw new Error("Không seed trên production");
@@ -40,14 +60,16 @@ async function main() {
     { email: "customer@yadodvivu.local", name: "Khách Hàng Mẫu", phone: "0905123456", passwordHash: customerHash },
   ]);
 
+  const img = (id: string) => `https://images.unsplash.com/${id}?w=1200&q=80&auto=format&fit=crop`;
+
   const dests = await db
     .insert(destinations)
     .values([
-      { slug: "da-nang", name: "Đà Nẵng", description: "Biển Mỹ Khê, Bà Nà, bán đảo Sơn Trà." },
-      { slug: "hoi-an", name: "Hội An", description: "Phố cổ, đèn lồng, ẩm thực miền Trung." },
-      { slug: "phu-quoc", name: "Phú Quốc", description: "Đảo ngọc, lặn ngắm san hô, hoàng hôn Sunset Town." },
-      { slug: "sa-pa", name: "Sa Pa", description: "Ruộng bậc thang, Fansipan, bản làng vùng cao." },
-      { slug: "ha-long", name: "Hạ Long", description: "Vịnh di sản, du thuyền, hang động." },
+      { slug: "da-nang", name: "Đà Nẵng", description: "Biển Mỹ Khê, Bà Nà, bán đảo Sơn Trà.", coverImage: img(IMG.daNangDragonBridge) },
+      { slug: "hoi-an", name: "Hội An", description: "Phố cổ, đèn lồng, ẩm thực miền Trung.", coverImage: img(IMG.hoiAnLanterns) },
+      { slug: "phu-quoc", name: "Phú Quốc", description: "Đảo ngọc, lặn ngắm san hô, hoàng hôn Sunset Town.", coverImage: img(IMG.phuQuocBeach) },
+      { slug: "sa-pa", name: "Sa Pa", description: "Ruộng bậc thang, Fansipan, bản làng vùng cao.", coverImage: img(IMG.saPaTerraces) },
+      { slug: "ha-long", name: "Hạ Long", description: "Vịnh di sản, du thuyền, hang động.", coverImage: img(IMG.haLongBoats) },
     ])
     .returning();
   const D = Object.fromEntries(dests.map((d) => [d.slug, d.id]));
@@ -64,7 +86,6 @@ async function main() {
     .returning();
   const H = Object.fromEntries(hs.map((h) => [h.destinationId, h.id]));
 
-  const img = (id: string) => `https://images.unsplash.com/${id}?w=1200&q=80&auto=format&fit=crop`;
   const tourData = [
     {
       slug: "da-nang-hoi-an-3n2d",
@@ -74,7 +95,8 @@ async function main() {
       dest: "da-nang",
       days: 3,
       price: 3_490_000,
-      cover: img("photo-1559592413-7cec4d0cae2b"),
+      cover: img(IMG.daNangGoldenBridge),
+      gallery: [IMG.daNangDragonBridge, IMG.hoiAnLanterns, IMG.daNangBridge],
     },
     {
       slug: "phu-quoc-4n3d",
@@ -84,7 +106,8 @@ async function main() {
       dest: "phu-quoc",
       days: 4,
       price: 5_990_000,
-      cover: img("photo-1573790387438-4da905039392"),
+      cover: img(IMG.phuQuocBeach),
+      gallery: [IMG.phuQuocSunsetTown, IMG.phuQuocCanal],
     },
     {
       slug: "sa-pa-fansipan-3n2d",
@@ -94,7 +117,8 @@ async function main() {
       dest: "sa-pa",
       days: 3,
       price: 2_890_000,
-      cover: img("photo-1528127269322-539801943592"),
+      cover: img(IMG.saPaTerraces),
+      gallery: [IMG.saPaMountains],
     },
     {
       slug: "ha-long-du-thuyen-2n1d",
@@ -104,7 +128,8 @@ async function main() {
       dest: "ha-long",
       days: 2,
       price: 3_190_000,
-      cover: img("photo-1528127269322-539801943592"),
+      cover: img(IMG.haLongBoats),
+      gallery: [IMG.haLongKayakCave, IMG.haLongSunset],
     },
   ];
 
@@ -125,6 +150,10 @@ async function main() {
         isPublished: true,
       })
       .returning();
+
+    await db.insert(tourImages).values(
+      t.gallery.map((id, i) => ({ tourId: tour.id, url: img(id), sortOrder: i })),
+    );
 
     await db.insert(tourItineraryDays).values(
       Array.from({ length: t.days }, (_, i) => ({

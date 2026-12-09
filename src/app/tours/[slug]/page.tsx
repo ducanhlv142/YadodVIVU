@@ -24,6 +24,16 @@ export default async function TourDetailPage({ params }: Props) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={tour.coverImage} alt={tour.title} className="size-full object-cover text-transparent" />
           </div>
+          {tour.images.length > 0 && (
+            <div className="mt-3 grid grid-cols-3 gap-3">
+              {tour.images.map((im) => (
+                <a key={im.id} href={im.url} target="_blank" rel="noreferrer" className="aspect-[4/3] overflow-hidden rounded-2xl bg-brand-100">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={im.url.replace("w=1200", "w=600")} alt="" loading="lazy" className="size-full object-cover text-transparent transition hover:scale-105" />
+                </a>
+              ))}
+            </div>
+          )}
           <div className="mt-6 flex flex-wrap items-center gap-2">
             <Badge tone="blue">{CATEGORY_LABELS[tour.category]}</Badge>
             <Badge>📍 {tour.destination.name}</Badge>
