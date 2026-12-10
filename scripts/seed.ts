@@ -47,7 +47,7 @@ async function main() {
   if (process.env.NODE_ENV === "production") throw new Error("Không seed trên production");
 
   await db.execute(sql`TRUNCATE
-    email_logs, password_reset_tokens, audit_logs, refunds, tickets, payments, voucher_redemptions, booking_travelers, bookings,
+    rate_limits, email_logs, password_reset_tokens, audit_logs, refunds, tickets, payments, voucher_redemptions, booking_travelers, bookings,
     reviews, wishlists, tour_departures, tour_itinerary_days, tour_images, tours, hotels,
     destinations, vouchers, users RESTART IDENTITY CASCADE`);
 
@@ -56,8 +56,8 @@ async function main() {
     bcrypt.hash("Customer@123", 12),
   ]);
   await db.insert(users).values([
-    { email: "admin@yadodvivu.local", name: "Quản trị viên", passwordHash: adminHash, role: "admin" },
-    { email: "customer@yadodvivu.local", name: "Khách Hàng Mẫu", phone: "0905123456", passwordHash: customerHash },
+    { email: "admin@yadodvivu.local", name: "Quản trị viên", passwordHash: adminHash, role: "admin", emailVerifiedAt: new Date() },
+    { email: "customer@yadodvivu.local", name: "Khách Hàng Mẫu", phone: "0905123456", passwordHash: customerHash, emailVerifiedAt: new Date() },
   ]);
 
   const img = (id: string) => `https://images.unsplash.com/${id}?w=1200&q=80&auto=format&fit=crop`;

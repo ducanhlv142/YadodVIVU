@@ -4,7 +4,8 @@ import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import { z } from "zod";
 import { findOrCreateOAuthUser, googleEnabled } from "@/server/account";
-import { verifyCredentials } from "@/server/users";
+import { clientIp } from "@/server/rate-limit";
+import { authenticate } from "@/server/users";
 
 declare module "next-auth" {
   interface Session {
@@ -24,11 +25,13 @@ const credentialsSchema = z.object({
 const providers: Provider[] = [
   Credentials({
     credentials: { email: {}, password: {} },
-    async authorize(raw) {
+    async authorize(raw, request) {
       const parsed = credentialsSchema.safeParse(raw);
       if (!parsed.success) return null;
-      const user = await verifyCredentials(parsed.data.email, parsed.data.password);
-      if (!user) return null;
+      // Giới hạn sai mật khẩu nằm ở đây để áp cho MỌI đường đăng nhập (kể cả gọi thẳng /api/auth/callback)
+      const res = await authenticate(parsed.data.email, parsed.data.password, clientIp(request?.headers));
+      if (!res.ok) return null;
+      const user = res.user;
       return { id: user.id, email: user.email, name: user.name, role: user.role, sv: user.sessionVersion };
     },
   }),

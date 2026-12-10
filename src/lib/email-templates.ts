@@ -116,3 +116,26 @@ export function reviewInviteEmail(b: { appUrl: string; contactName: string; code
 ${button(link, "Viết đánh giá")}`;
   return { subject: `[YadodVIVU] Đánh giá chuyến đi ${b.tourTitle}`, html: layout("Đánh giá chuyến đi", body, b.appUrl), template: "review_invite" };
 }
+
+export function verifyEmailEmail(p: { appUrl: string; name: string; link: string; hours: number }) {
+  const body = `
+<h1 style="margin:0 0 8px;font-size:22px">Xác minh email của bạn</h1>
+<p style="margin:0 0 20px;color:#555">Chào ${esc(p.name)}, bấm nút dưới đây để xác minh email và bắt đầu đặt tour. Link có hiệu lực trong ${p.hours} giờ.</p>
+${button(p.link, "Xác minh email")}
+<p style="margin:20px 0 0;color:#888;font-size:13px">Nếu bạn không đăng ký tài khoản YadodVIVU, hãy bỏ qua email này.</p>`;
+  return { subject: "[YadodVIVU] Xác minh email", html: layout("Xác minh email", body, p.appUrl), template: "verify_email" };
+}
+
+export function departureCancelledEmail(b: BookingEmailData & { reason: string; refundAmount: number; paid: boolean }) {
+  const body = `
+<h1 style="margin:0 0 8px;font-size:22px">Rất tiếc, chuyến đi đã bị huỷ</h1>
+<p style="margin:0 0 16px;color:#555">Chào ${esc(b.contactName)}, lịch khởi hành <b>${esc(vnDate(b.startDate))}</b> của tour <b>${esc(b.tourTitle)}</b> đã bị huỷ.</p>
+<p style="margin:0 0 16px;padding:12px;background:#fff7ed;border-radius:10px;color:#9a3412">Lý do: ${esc(b.reason)}</p>
+${
+  b.paid
+    ? `<p style="margin:0 0 20px;color:#555">Bạn được <b>hoàn 100% (${esc(formatVnd(b.refundAmount))})</b>. Chúng tôi sẽ chuyển khoản trong 3–5 ngày làm việc và gửi email khi hoàn xong.</p>`
+    : `<p style="margin:0 0 20px;color:#555">Đơn <b>${esc(b.code)}</b> chưa thanh toán nên đã được huỷ, bạn không mất phí.</p>`
+}
+${button(`${b.appUrl}/tours`, "Chọn ngày hoặc tour khác")}`;
+  return { subject: `[YadodVIVU] Huỷ lịch khởi hành — đơn ${b.code}`, html: layout("Huỷ lịch khởi hành", body, b.appUrl), template: "departure_cancelled" };
+}

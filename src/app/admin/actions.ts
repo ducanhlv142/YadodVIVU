@@ -8,6 +8,7 @@ import { saveImage } from "@/lib/storage";
 import * as admin from "@/server/admin";
 import { setReviewHidden } from "@/server/reviews";
 import { checkInTicket } from "@/server/tickets";
+import { cancelDeparture } from "@/server/bookings";
 
 /**
  * Server Actions của trang quản trị.
@@ -161,4 +162,17 @@ export async function checkInAction(code: string, _: FormState) {
 
 export async function setReviewHiddenAction(id: string, hidden: boolean, _: FormState) {
   return run(["/admin/reviews", "/tours"], (a) => setReviewHidden(a, id, hidden), hidden ? "Đã ẩn" : "Đã hiện");
+}
+
+export async function cancelDepartureAction(tourId: string, departureId: string, _: FormState, form: FormData): Promise<FormState> {
+  const me = await requireAdmin();
+  let r: { cancelled: number; refundRequested: number };
+  try {
+    r = await cancelDeparture(me.id, departureId, String(form.get("reason") ?? ""));
+  } catch (e) {
+    return toFormState(e);
+  }
+  revalidatePath(`/admin/tours/${tourId}`);
+  revalidatePath("/admin");
+  return { ok: `Đã huỷ lịch: ${r.cancelled} đơn chưa trả đã huỷ, ${r.refundRequested} đơn cần hoàn tiền (xem ở Tổng quan).` };
 }

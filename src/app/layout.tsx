@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { SITE } from "@/lib/site";
 import { Header } from "@/components/header";
+import { VerifyBanner } from "@/components/verify-banner";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -23,9 +26,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-dvh">
         <ModeBanner />
         <Header />
+        <VerifyBanner />
         <main>{children}</main>
         <footer className="mt-20 border-t border-black/5 py-10 text-center text-sm text-ink/50">
-          © {new Date().getFullYear()} YadodVIVU · Du lịch theo cá tính
+          <nav className="mb-3 flex flex-wrap justify-center gap-x-5 gap-y-1">
+            <Link href="/dieu-khoan" className="hover:text-ink">Điều khoản</Link>
+            <Link href="/chinh-sach-huy" className="hover:text-ink">Huỷ & hoàn tiền</Link>
+            <Link href="/bao-mat" className="hover:text-ink">Bảo mật</Link>
+          </nav>
+          <p>© {new Date().getFullYear()} {SITE.brand} · {SITE.company}</p>
+          <p className="mt-1 text-xs">MST {SITE.taxCode} · Giấy phép lữ hành {SITE.travelLicense} · Hotline {SITE.hotline}</p>
         </footer>
       </body>
     </html>

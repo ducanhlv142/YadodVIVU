@@ -78,6 +78,24 @@ test("admin tạo tour từ đầu → khách đặt được → hướng dẫn
   await expect(guide.getByText(/Đã check-in lúc/)).toBeVisible();
   await expect(guide.getByRole("button", { name: "Xác nhận khách đã có mặt" })).toHaveCount(0);
   expect(await guide.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+  // Bão → admin huỷ cả ngày khởi hành, khách đã trả được hoàn 100%
+  await page.goto(page.url().split("?")[0]);
+  page.once("dialog", (d) => d.accept());
+  await page.getByText("Huỷ lịch này & hoàn tiền cho khách…").click();
+  await page.locator("input[name=reason]").fill("Bão số 5, đèo Prenn tạm đóng");
+  await page.getByRole("button", { name: "Huỷ lịch & hoàn 100%" }).click();
+  await expect(page.locator("select[name=status]").first()).toHaveValue("cancelled");
+  await c.reload();
+  await expect(c.getByText("Chờ hoàn tiền").first()).toBeVisible();
+});
+
+test("trang chính sách mở được từ chân trang", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("contentinfo").getByRole("link", { name: "Huỷ & hoàn tiền" }).click();
+  await expect(page.getByRole("heading", { name: "Chính sách huỷ & hoàn tiền" })).toBeVisible();
+  await expect(page.getByText("100% số tiền đã thanh toán").first()).toBeVisible();
+  for (const url of ["/dieu-khoan", "/bao-mat"]) expect((await page.goto(url))?.status()).toBe(200);
 });
 
 test("khách thường không vào được trang quản trị", async ({ page }) => {

@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { bookings, refunds, tickets, tourDepartures, tours } from "@/db/schema";
 import { sendEmail } from "@/lib/email";
-import { bookingPaidEmail, refundCompletedEmail, refundRequestedEmail, type BookingEmailData } from "@/lib/email-templates";
+import { bookingPaidEmail, departureCancelledEmail, refundCompletedEmail, refundRequestedEmail, type BookingEmailData } from "@/lib/email-templates";
 import { env } from "@/lib/env";
 
 /**
@@ -61,5 +61,13 @@ export function notifyRefundCompleted(refundId: string) {
     const b = r && (await bookingData(r.bookingId));
     if (!r || !b) return;
     await sendEmail({ to: b.email, ...refundCompletedEmail({ ...b, refundAmount: r.amount }) });
+  });
+}
+
+export function notifyDepartureCancelled(bookingId: string, reason: string, paid: boolean, refundAmount: number) {
+  return safe(async () => {
+    const b = await bookingData(bookingId);
+    if (!b) return;
+    await sendEmail({ to: b.email, ...departureCancelledEmail({ ...b, reason, paid, refundAmount }) });
   });
 }

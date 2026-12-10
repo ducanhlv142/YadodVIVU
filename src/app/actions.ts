@@ -12,7 +12,9 @@ import { cancelBooking, completeRefund, createBooking } from "@/server/bookings"
 import { processNotification, startPayment } from "@/server/payments";
 import { changePassword, requestPasswordReset, resetPassword, updateProfile } from "@/server/account";
 import { createReview } from "@/server/reviews";
+import { check, clientIp as ipFrom, hit, keys as rlKeys, minutesText, POLICIES } from "@/server/rate-limit";
 import { registerUser } from "@/server/users";
+import { sendVerificationEmail } from "@/server/verification";
 import { toggleWishlist } from "@/server/wishlist";
 import { db } from "@/db";
 import { bookings, payments } from "@/db/schema";
@@ -29,6 +31,11 @@ async function clientIp() {
 // ───────────── Auth ─────────────
 
 export async function registerAction(_: FormState, form: FormData): Promise<FormState> {
+  const ip = ipFrom(await headers());
+  if (ip) {
+    const r = await hit(rlKeys.registerIp(ip), POLICIES.registerIp);
+    if (!r.allowed) return { error: `Tạo quá nhiều tài khoản. Thử lại sau ${minutesText(r.retryAfterSec)}.` };
+  }
   try {
     await registerUser(Object.fromEntries(form) as Record<string, string> as never);
   } catch (e) {
@@ -47,7 +54,12 @@ export async function loginAction(_: FormState, form: FormData): Promise<FormSta
       redirectTo: callbackUrl.startsWith("/") && !callbackUrl.startsWith("//") ? callbackUrl : "/",
     });
   } catch (e) {
-    if (e instanceof AuthError) return { error: "Email hoặc mật khẩu không đúng" };
+    if (e instanceof AuthError) {
+      // Báo rõ khi đã bị tạm khoá vì sai quá nhiều lần
+      const locked = await check(rlKeys.loginEmail(String(form.get("email") ?? "")), POLICIES.loginEmail);
+      if (!locked.allowed) return { error: `Sai mật khẩu quá nhiều lần. Thử lại sau ${minutesText(locked.retryAfterSec)} hoặc dùng "Quên mật khẩu".` };
+      return { error: "Email hoặc mật khẩu không đúng" };
+    }
     throw e; // redirect của Next.js cũng là một exception — phải ném lại
   }
 }
@@ -131,6 +143,11 @@ export async function completeRefundAction(form: FormData) {
 
 export async function requestResetAction(_: FormState, form: FormData): Promise<FormState> {
   const email = String(form.get("email") ?? "");
+  const ip = ipFrom(await headers());
+  if (ip) {
+    const r = await hit(rlKeys.resetIp(ip), POLICIES.resetIp);
+    if (!r.allowed) return { error: `Yêu cầu quá nhiều lần. Thử lại sau ${minutesText(r.retryAfterSec)}.` };
+  }
   try {
     await requestPasswordReset(email);
   } catch (e) {
@@ -201,4 +218,17 @@ export async function toggleWishlistAction(tourId: string): Promise<{ wished?: b
   } catch (e) {
     return { error: toFormState(e)?.error };
   }
+}
+
+// ───────────── Xác minh email ─────────────
+
+export async function resendVerificationAction(_: FormState): Promise<FormState> {
+  const user = await requireUser();
+  try {
+    const r = await sendVerificationEmail(user.id);
+    if (r.alreadyVerified) return { ok: "Email đã được xác minh." };
+  } catch (e) {
+    return toFormState(e);
+  }
+  return { ok: `Đã gửi lại email xác minh tới ${user.email}` };
 }

@@ -13,8 +13,40 @@ test("đăng ký tài khoản mới", async ({ page }) => {
   await page.locator("input[name=password]").fill(USER.password);
   await page.locator("input[name=confirmPassword]").fill(USER.password);
   await page.getByRole("button", { name: "Tạo tài khoản" }).click();
+  await expect(page.getByText("Bạn cần đồng ý")).toHaveCount(0); // trình duyệt chặn trước vì ô bắt buộc
+  await page.locator("input[name=agree]").check();
+  await page.getByRole("button", { name: "Tạo tài khoản" }).click();
   await page.waitForURL("/");
   await expect(page.getByRole("link", { name: "Tài khoản" })).toBeVisible();
+});
+
+test("chưa xác minh email thì chưa đặt được tour; bấm link trong email là xong", async ({ page, browser }) => {
+  await login(page, USER, "/tours/phu-quoc-4n3d");
+  await expect(page.getByText(/bấm link xác minh để có thể đặt tour/)).toBeVisible();
+  await page.getByRole("link", { name: "Đặt ngay" }).nth(1).click();
+  await expect(page.getByText("Xác minh email để đặt tour")).toBeVisible();
+
+  const admin = await (await browser.newContext()).newPage();
+  await login(admin, ADMIN, "/admin");
+  await latestEmailSubject(admin, "Xác minh email");
+  await admin.getByRole("link").filter({ hasText: "Xác minh email" }).first().click();
+  const link = await admin.frameLocator("iframe").getByRole("link", { name: "Xác minh email" }).getAttribute("href");
+  await page.goto(new URL(link!).pathname + new URL(link!).search);
+  await expect(page.getByText("Đã xác minh email")).toBeVisible();
+  await page.goBack();
+  await page.reload();
+  await expect(page.locator("#contactPhone")).toBeVisible();
+});
+
+test("sai mật khẩu 5 lần → tạm khoá đăng nhập", async ({ page }) => {
+  for (let i = 0; i < 5; i++) {
+    await page.goto("/login");
+    await page.locator("#email").fill("ghost@example.com");
+    await page.locator("#password").fill(`sai-${i}`);
+    await page.locator("form").getByRole("button", { name: "Đăng nhập" }).click();
+    await expect(page.getByText(/không đúng|quá nhiều lần/)).toBeVisible();
+  }
+  await expect(page.getByText(/Sai mật khẩu quá nhiều lần\. Thử lại sau \d+ phút/)).toBeVisible();
 });
 
 test("quên mật khẩu bằng mã OTP qua email", async ({ page, browser }) => {

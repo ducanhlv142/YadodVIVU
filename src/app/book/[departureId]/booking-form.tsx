@@ -59,7 +59,10 @@ export function BookingForm({ departureId, unitPrice, seatsLeft, defaults }: Pro
         </dl>
         <FormError message={state?.error} />
         <Button disabled={pending} className="w-full py-3">{pending ? "Đang giữ chỗ..." : "Giữ chỗ & tiếp tục"}</Button>
-        <p className="text-center text-xs text-ink/50">Chỗ được giữ trong 15 phút để bạn thanh toán.</p>
+        <p className="text-center text-xs text-ink/50">
+          Chỗ được giữ trong 15 phút để bạn thanh toán. Đặt tour nghĩa là bạn đồng ý với{" "}
+          <a href="/chinh-sach-huy" target="_blank" className="underline">chính sách huỷ & hoàn tiền</a>.
+        </p>
       </aside>
     </form>
   );

@@ -9,7 +9,8 @@ export type AppErrorCode =
   | "BOOKING_NOT_PAYABLE"
   | "PROVIDER_DISABLED"
   | "INVALID_SIGNATURE"
-  | "AMOUNT_MISMATCH";
+  | "AMOUNT_MISMATCH"
+  | "EMAIL_UNVERIFIED";
 
 /** Lỗi nghiệp vụ — message an toàn để hiển thị cho người dùng. */
 export class AppError extends Error {

@@ -41,6 +41,16 @@ export function RegisterForm() {
       <Field label="Số điện thoại (không bắt buộc)" name="phone" autoComplete="tel" error={fe.phone} />
       <Field label="Mật khẩu (tối thiểu 8 ký tự)" name="password" type="password" autoComplete="new-password" error={fe.password} />
       <Field label="Nhập lại mật khẩu" name="confirmPassword" type="password" autoComplete="new-password" error={fe.confirmPassword} />
+      <div>
+        <label className="flex items-start gap-2 text-sm text-ink/70">
+          <input type="checkbox" name="agree" required className="mt-0.5 size-4 accent-brand-600" />
+          <span>
+            Tôi đồng ý với <Link href="/dieu-khoan" target="_blank" className="font-semibold text-brand-700">Điều khoản</Link> và{" "}
+            <Link href="/bao-mat" target="_blank" className="font-semibold text-brand-700">Chính sách bảo mật</Link>
+          </span>
+        </label>
+        {fe.agree?.[0] && <p className="mt-1 text-xs text-red-600">{fe.agree[0]}</p>}
+      </div>
       <FormError message={state?.error} />
       <Button disabled={pending} className="w-full">{pending ? "Đang tạo tài khoản..." : "Tạo tài khoản"}</Button>
       <p className="text-center text-sm text-ink/60">

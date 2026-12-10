@@ -29,12 +29,12 @@ const codeFrom = (subject: string) => subject.match(/(\d{6})$/)![1];
 let user: typeof users.$inferSelect;
 
 beforeEach(async () => {
-  await db.execute(sql`TRUNCATE email_logs, password_reset_tokens, audit_logs, refunds, tickets, payments, voucher_redemptions,
+  await db.execute(sql`TRUNCATE rate_limits, email_logs, password_reset_tokens, audit_logs, refunds, tickets, payments, voucher_redemptions,
     booking_travelers, bookings, reviews, wishlists, tour_departures, tour_itinerary_days, tour_images, tours, hotels,
     destinations, vouchers, users RESTART IDENTITY CASCADE`);
   [user] = await db
     .insert(users)
-    .values({ email: "an@example.com", name: "An", passwordHash: await bcrypt.hash("old-password", 4) })
+    .values({ emailVerifiedAt: new Date(), email: "an@example.com", name: "An", passwordHash: await bcrypt.hash("old-password", 4) })
     .returning();
 });
 afterAll(closeDb);

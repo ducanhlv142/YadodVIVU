@@ -8,6 +8,7 @@ import { adminFormOptions, adminGetTour } from "@/server/admin";
 import { todayVN } from "@/server/queries";
 import {
   addTourImageAction,
+  cancelDepartureAction,
   createDepartureAction,
   deleteDepartureAction,
   deleteTourAction,
@@ -105,12 +106,19 @@ export default async function EditTourPage({
               <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
                 <b>{formatDate(d.startDate)}</b>
                 <span className="text-ink/50">→ {formatDate(d.endDate)}</span>
+                {d.status === "cancelled" && <Badge tone="red">Đã huỷ lịch</Badge>}
+                {d.status === "closed" && <Badge tone="amber">Ngừng bán</Badge>}
                 <span className="ml-auto text-xs text-ink/60">
                   Đã giữ <b>{d.seatsHeld}</b>/{d.capacity} chỗ
                 </span>
               </div>
               <div className="flex flex-wrap items-end gap-2">
-                <ActionForm action={updateDepartureAction.bind(null, tour.id, d.id)} className="flex flex-1 flex-wrap items-end gap-2">
+                {/* key đổi theo dữ liệu → form vẽ lại với giá trị mới sau khi lưu / huỷ lịch */}
+                <ActionForm
+                  key={`${d.status}-${d.capacity}-${d.pricePerPerson}`}
+                  action={updateDepartureAction.bind(null, tour.id, d.id)}
+                  className="flex flex-1 flex-wrap items-end gap-2"
+                >
                   <Field label="Giá / khách (₫)" name="pricePerPerson" defaultValue={d.pricePerPerson.toLocaleString("vi-VN")} className="w-40" />
                   <Field label="Sức chứa" name="capacity" type="number" min={d.seatsHeld || 1} defaultValue={d.capacity} className="w-24" />
                   <Field as="select" label="Trạng thái" name="status" defaultValue={d.status} options={DEP_STATUS} className="w-36" />
@@ -122,6 +130,19 @@ export default async function EditTourPage({
                   </ActionForm>
                 )}
               </div>
+              {d.seatsHeld > 0 && d.status !== "cancelled" && (
+                <details className="mt-2">
+                  <summary className="cursor-pointer text-xs font-semibold text-red-600">Huỷ lịch này & hoàn tiền cho khách…</summary>
+                  <ActionForm
+                    action={cancelDepartureAction.bind(null, tour.id, d.id)}
+                    confirm={`Huỷ lịch ${formatDate(d.startDate)}? Đơn chưa trả sẽ bị huỷ, đơn đã trả được hoàn 100%, khách nhận email. Không hoàn tác được.`}
+                    className="mt-2 flex flex-wrap items-end gap-2 rounded-xl bg-red-50 p-3"
+                  >
+                    <Field label="Lý do (khách sẽ thấy)" name="reason" placeholder="VD: Bão số 5, tàu không được ra khơi" className="min-w-64 flex-1" required minLength={5} />
+                    <Submit variant="danger">Huỷ lịch & hoàn 100%</Submit>
+                  </ActionForm>
+                </details>
+              )}
             </div>
           ))}
           {!upcoming.length && <p className="text-sm text-ink/50">Chưa có lịch khởi hành sắp tới.</p>}

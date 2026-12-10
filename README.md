@@ -9,7 +9,7 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 ![Drizzle](https://img.shields.io/badge/Drizzle_ORM-C5F74F?logo=drizzle&logoColor=black)
 ![Tailwind](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-95_unit_%2B_8_e2e-success-success)
+![Tests](https://img.shields.io/badge/tests-108_unit_%2B_11_e2e-success-success)
 
 [Tính năng](#-tính-năng) · [Cài đặt](#-cài-đặt-từng-bước-windows) · [Thanh toán](#-thanh-toán-3-chế-độ) · [Kiến trúc](#-kiến-trúc) · [Roadmap](#-roadmap)
 
@@ -43,12 +43,12 @@ Dự án được viết lại hoàn toàn từ bài tập môn học *VivuTour*
 - Lịch sử đơn, **huỷ tour và hoàn tiền theo chính sách** (≥7 ngày trước khởi hành hoàn 100%, 3–6 ngày hoàn 50%, dưới 3 ngày không được huỷ). Có email báo khi gửi yêu cầu và khi đã hoàn
 - **Đánh giá sau chuyến đi:** tour kết thúc thì đơn tự chuyển "Đã hoàn thành" và khách nhận email mời đánh giá. Chỉ người đã đi mới được đánh giá, mỗi đơn một lần
 - **Tour yêu thích:** bấm ♡ trên thẻ tour hoặc trang chi tiết, xem lại ở trang Yêu thích
-- **Tài khoản:** đăng ký, đăng nhập bằng email hoặc Google, **quên mật khẩu qua mã OTP gửi email**, trang hồ sơ, đổi mật khẩu
+- **Tài khoản:** đăng ký (xác minh email trước khi đặt tour), đăng nhập bằng email hoặc Google, **quên mật khẩu qua mã OTP gửi email**, trang hồ sơ, đổi mật khẩu
 
 **Quản trị** (`/admin`)
 - **Tổng quan:** biểu đồ doanh thu thuần 12 tháng (thu trừ hoàn), top tour 90 ngày, đơn chờ, yêu cầu hoàn tiền, nhật ký thao tác
 - **Tour:** tạo/sửa, lịch trình từng ngày (kéo lên xuống), ảnh bìa + gallery, đăng/ẩn, xoá mềm. Có checklist nhắc việc còn thiếu trước khi đăng
-- **Lịch khởi hành:** thêm ngày đi (ngày về tự tính), sửa giá, sức chứa, ngừng bán
+- **Lịch khởi hành:** thêm ngày đi (ngày về tự tính), sửa giá, sức chứa, ngừng bán. **Huỷ cả ngày khởi hành** (bão, thiếu khách...): đơn chưa trả tự huỷ, đơn đã trả được tạo yêu cầu hoàn 100%, mọi khách nhận email kèm lý do
 - **Điểm đến & khách sạn**, **mã giảm giá** (theo % có trần hoặc số tiền cố định, giới hạn lượt, thời hạn)
 - **Đơn đặt tour:** lọc theo trạng thái, tìm theo mã/tên/SĐT, phân trang, đánh dấu đã đi xong, **xuất Excel (CSV)** theo bộ lọc đang xem
 - **Đánh giá:** xem và ẩn đánh giá spam/xúc phạm (đánh giá ẩn không tính điểm)
@@ -64,6 +64,8 @@ Dự án được viết lại hoàn toàn từ bài tập môn học *VivuTour*
 - 💰 **Server tự tính giá** và so khớp số tiền cổng báo về. Không tin giá client gửi lên
 - ⏰ **Tiền về muộn vẫn xử lý đúng.** Còn chỗ thì xác nhận, hết chỗ thì tự tạo yêu cầu hoàn tiền
 - 🛡️ Mật khẩu hash bằng bcrypt, quyền admin kiểm tra lại trong DB, chống open-redirect, key bí mật chỉ nằm trong `.env`
+- 🚦 **Chống dò mật khẩu:** sai 5 lần / 15 phút thì tạm khoá email đó (kể cả nhập đúng cũng bị từ chối cho tới hết thời gian khoá). Một IP sai 30 lần cũng bị khoá. Có giới hạn số lần đăng ký và xin mã khôi phục theo IP
+- ✉️ **Xác minh email:** tài khoản mới phải bấm link trong email mới đặt được tour. Link có chữ ký, hạn 24 giờ, đổi email là link cũ mất hiệu lực
 - 🔑 **Đổi hoặc khôi phục mật khẩu là mọi thiết bị bị đăng xuất.** Mã OTP chỉ lưu dạng hash, dùng một lần, hết hạn sau 15 phút, khoá sau 5 lần nhập sai, tối đa 3 lần xin mã mỗi 15 phút. Không ai dò được email nào đã đăng ký
 - 🚫 **App từ chối khởi động** nếu cấu hình thanh toán nguy hiểm, ví dụ bật production trên máy dev
 
@@ -202,11 +204,11 @@ Mở **http://localhost:3000**.
 
 ```powershell
 docker compose exec db createdb -U postgres yadodvivu_test   # chỉ cần làm lần đầu
-npm test                                                     # unit + integration → 95 passed
+npm test                                                     # unit + integration → 108 passed
 
 npx playwright install chromium                              # chỉ cần làm lần đầu
 npm run build
-npm run test:e2e                                             # E2E trên trình duyệt thật → 8 passed
+npm run test:e2e                                             # E2E trên trình duyệt thật → 11 passed
 ```
 
 > ⚠️ `test:e2e` **reset dữ liệu mẫu** của database trong `DATABASE_URL` trước khi chạy. Đừng chạy trên DB có dữ liệu thật.
@@ -228,7 +230,9 @@ Integration test chạy trên Postgres thật và cover các tình huống: 2 ng
 | Đăng nhập xong vẫn bị đẩy ra ngoài | `AUTH_SECRET` vừa bị đổi. Tắt `npm run dev`, chạy lại rồi đăng nhập lại |
 | Ảnh tour không hiện | Mạng đang chặn `images.unsplash.com`. Web vẫn chạy bình thường |
 | Không nhận được email (mã quên mật khẩu, vé) | Khi dev, email nằm ở `/dev/mailbox`. Khi đã cấu hình Resend, xem **Quản trị → Nhật ký email** để biết lỗi gửi |
-| Lỗi `column "session_version" does not exist` | Chưa chạy `npm run db:migrate` sau khi pull code mới |
+| Lỗi `column "..." does not exist` | Chưa chạy `npm run db:migrate` sau khi pull code mới |
+| Bị báo "Sai mật khẩu quá nhiều lần" khi đang dev | Chờ 15 phút, dùng "Quên mật khẩu", hoặc chạy `npm run db:seed` (reset luôn bộ đếm) |
+| Tài khoản mới không đặt được tour | Chưa xác minh email. Khi dev, mở `/dev/mailbox` và bấm link trong email "Xác minh email" |
 | Upload ảnh báo lỗi trên Vercel | Ổ đĩa Vercel không lưu lâu dài. Đặt `STORAGE_DRIVER=cloudinary` (xem mục Lưu ảnh) |
 
 ---
@@ -353,6 +357,14 @@ CLOUDINARY_API_SECRET="..."
 
 Ảnh tối đa 5MB, nhận JPG, PNG, WEBP và AVIF. Định dạng được xác định theo nội dung file, nên file `.jpg` giả (ví dụ code PHP đổi đuôi) sẽ bị từ chối.
 
+## 📜 Trang chính sách & thông tin doanh nghiệp
+
+Website có sẵn 3 trang ở chân trang: **Điều khoản** (`/dieu-khoan`), **Huỷ & hoàn tiền** (`/chinh-sach-huy`), **Bảo mật** (`/bao-mat`). Khi đăng ký, khách phải tích đồng ý điều khoản.
+
+- Mức hoàn tiền trên trang chính sách lấy thẳng từ `src/lib/policy.ts`, cùng hằng số mà code dùng để tính tiền hoàn. Sửa một chỗ là cả hai cùng đổi.
+- ⚠️ **Điền thông tin doanh nghiệp thật** (tên công ty, mã số thuế, giấy phép lữ hành, địa chỉ, hotline, email hỗ trợ) trong `src/lib/site.ts`. Cổng thanh toán thường kiểm tra mấy thông tin này khi duyệt hợp đồng.
+- Nội dung các trang là bản mẫu hợp lý cho dịch vụ đặt tour. Nên nhờ người có chuyên môn pháp lý rà lại trước khi kinh doanh thật.
+
 ## ✉️ Email
 
 | `EMAIL_DRIVER` | Hành vi |
@@ -437,6 +449,8 @@ src/
 │   ├── storage.ts            # Lưu ảnh: local / Cloudinary, kiểm tra file
 │   ├── email.ts              # Gửi email: console / Resend + nhật ký
 │   ├── email-templates.ts    # Mẫu email HTML
+│   ├── policy.ts             # Chính sách hoàn tiền (dùng chung code + trang chính sách)
+│   ├── site.ts               # Thông tin doanh nghiệp — cần điền
 │   ├── env.ts                # Đọc và chặn cấu hình nguy hiểm
 │   └── pricing.ts            # Tính giá: giảm nhóm, voucher
 └── server/
@@ -444,8 +458,10 @@ src/
     ├── analytics.ts          # Doanh thu theo tháng, top tour, xuất CSV
     ├── admin.ts              # Nghiệp vụ quản trị + nhật ký thao tác
     ├── notifications.ts      # Email theo sự kiện của đơn
+    ├── rate-limit.ts         # Giới hạn tần suất (đăng nhập, đăng ký, gửi mã)
     ├── reviews.ts            # Đánh giá, kiểm duyệt, tự hoàn thành đơn
     ├── tickets.ts            # Mã QR, check-in
+    ├── verification.ts       # Xác minh email bằng link có chữ ký
     ├── wishlist.ts           # Tour yêu thích
     ├── bookings.ts           # Giữ chỗ, hết hạn, huỷ, hoàn tiền
     ├── payments.ts           # Xử lý callback idempotent
@@ -471,6 +487,7 @@ Thay đổi lớn nhất so với bản cũ: **tách tour khỏi lịch khởi h
 | `vouchers`, `voucher_redemptions` | Mã giảm giá và lượt đã dùng |
 | `tickets` | Vé + thời điểm check-in |
 | `email_logs`, `password_reset_tokens` | Nhật ký email, mã OTP khôi phục (chỉ lưu hash) |
+| `rate_limits` | Bộ đếm chống dò mật khẩu / spam (lưu trong DB, đúng cả khi chạy nhiều instance) |
 | `reviews`, `wishlists`, `audit_logs` | Đánh giá, yêu thích, nhật ký thao tác |
 
 Tiền lưu dạng **số nguyên VND**, không dùng float.
@@ -510,6 +527,8 @@ Muốn đổi schema thì sửa `src/db/schema.ts`, sau đó chạy `npm run db:
 - [x] Đánh giá sau chuyến đi (kiểm duyệt), tour yêu thích
 - [x] Biểu đồ doanh thu, top tour, xuất Excel
 - [x] E2E test (Playwright), CI với GitHub Actions
+- [x] Chống dò mật khẩu, xác minh email, trang chính sách, huỷ ngày khởi hành + hoàn tiền hàng loạt
+- [ ] Hoàn tiền tự động qua API cổng thanh toán (hiện admin chuyển khoản tay rồi bấm xác nhận)
 
 **Ý tưởng tiếp theo:** đa ngôn ngữ (vi/en), tìm kiếm toàn văn có gợi ý, chat hỗ trợ, thông báo Zalo/SMS, chương trình điểm thưởng, sitemap + dữ liệu có cấu trúc cho SEO, deploy mẫu lên Vercel + Neon.
 

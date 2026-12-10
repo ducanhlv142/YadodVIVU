@@ -45,10 +45,10 @@ async function completedBooking() {
 }
 
 beforeEach(async () => {
-  await db.execute(sql`TRUNCATE email_logs, password_reset_tokens, audit_logs, refunds, tickets, payments, voucher_redemptions,
+  await db.execute(sql`TRUNCATE rate_limits, email_logs, password_reset_tokens, audit_logs, refunds, tickets, payments, voucher_redemptions,
     booking_travelers, bookings, reviews, wishlists, tour_departures, tour_itinerary_days, tour_images, tours, hotels,
     destinations, vouchers, users RESTART IDENTITY CASCADE`);
-  [u] = await db.insert(users).values({ email: "binh@example.com", name: "Trần Thị Bình" }).returning();
+  [u] = await db.insert(users).values({ emailVerifiedAt: new Date(), email: "binh@example.com", name: "Trần Thị Bình" }).returning();
   const [d] = await db.insert(destinations).values({ slug: "hl", name: "Hạ Long" }).returning();
   [tour] = await db
     .insert(tours)
@@ -86,7 +86,7 @@ describe("đánh giá", () => {
 
   it("không đánh giá hộ đơn của người khác", async () => {
     const b = await completedBooking();
-    const [other] = await db.insert(users).values({ email: "x@x.vn", name: "X" }).returning();
+    const [other] = await db.insert(users).values({ emailVerifiedAt: new Date(), email: "x@x.vn", name: "X" }).returning();
     await expect(createReview(other.id, b.code, { rating: 1 })).rejects.toThrow(/Không tìm thấy/);
   });
 

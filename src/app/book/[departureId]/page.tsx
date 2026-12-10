@@ -21,7 +21,13 @@ export default async function BookPage({ params }: { params: Promise<{ departure
         Khởi hành {formatDate(dep.startDate)} → {formatDate(dep.endDate)}
       </p>
       <div className="mt-8">
-        {seatsLeft > 0 ? (
+        {!user.emailVerified ? (
+          <div className="rounded-2xl bg-sky-50 p-8 text-center ring-1 ring-sky-200">
+            <p className="text-3xl">📧</p>
+            <p className="mt-2 font-semibold">Xác minh email để đặt tour</p>
+            <p className="mt-1 text-sm text-ink/60">Mở email chúng tôi đã gửi tới <b>{user.email}</b> và bấm link xác minh, rồi tải lại trang này. Chưa nhận được? Dùng nút “Gửi lại” ở đầu trang.</p>
+          </div>
+        ) : seatsLeft > 0 ? (
           <BookingForm
             departureId={dep.id}
             unitPrice={dep.pricePerPerson}

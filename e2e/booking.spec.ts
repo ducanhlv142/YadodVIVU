@@ -37,10 +37,12 @@ test("khách đặt tour, dùng voucher, thanh toán, nhận vé QR, huỷ và �
   await page.getByRole("button", { name: /Huỷ tour & yêu cầu hoàn tiền/ }).click();
   await expect(page.getByText("Chờ hoàn tiền").first()).toBeVisible();
 
-  // Admin xác nhận đã hoàn
+  // Admin xác nhận đã hoàn đúng đơn này
+  const code = page.url().split("/bookings/")[1].split("?")[0];
   await adminPage.goto("/admin");
-  await adminPage.getByRole("button", { name: "Đã hoàn tiền xong" }).first().click();
-  await expect(adminPage.getByText("Hoàn tiền cần xử lý")).toHaveCount(0);
+  const row = adminPage.locator("li").filter({ hasText: code });
+  await row.getByRole("button", { name: "Đã hoàn tiền xong" }).click();
+  await expect(adminPage.locator("li").filter({ hasText: code }).getByRole("button", { name: "Đã hoàn tiền xong" })).toHaveCount(0);
   await page.reload();
   await expect(page.getByText("Đã hoàn tiền").first()).toBeVisible();
 });

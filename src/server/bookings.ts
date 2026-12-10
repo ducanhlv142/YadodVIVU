@@ -1,7 +1,8 @@
-import { and, desc, eq, lt, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, type Tx } from "@/db";
 import {
+  auditLogs,
   bookings,
   bookingTravelers,
   payments,
@@ -9,6 +10,7 @@ import {
   tickets,
   tourDepartures,
   tours,
+  users,
   voucherRedemptions,
   vouchers,
   type Booking,
@@ -16,8 +18,9 @@ import {
 import { newBookingCode, newTicketCode } from "@/lib/codes";
 import { env } from "@/lib/env";
 import { AppError } from "@/lib/errors";
+import { REFUND_TIERS, refundPercent } from "@/lib/policy";
 import { computePrice } from "@/lib/pricing";
-import { notifyRefundCompleted, notifyRefundRequested } from "./notifications";
+import { notifyDepartureCancelled, notifyRefundCompleted, notifyRefundRequested } from "./notifications";
 
 export const MAX_TRAVELERS_PER_BOOKING = 20;
 
@@ -63,6 +66,8 @@ async function reserveVoucher(tx: Tx, code: string, now: Date) {
 export async function createBooking(userId: string, raw: CreateBookingInput, now = new Date()): Promise<Booking> {
   const input = createBookingSchema.parse(raw);
   const holdMinutes = env().BOOKING_HOLD_MINUTES;
+  const [owner] = await db.select({ verified: users.emailVerifiedAt }).from(users).where(eq(users.id, userId));
+  if (!owner?.verified) throw new AppError("EMAIL_UNVERIFIED", "Vui lòng xác minh email trước khi đặt tour");
   // Nhả các chỗ đang bị giữ quá hạn trước, không phải chờ cron (Vercel Hobby chỉ cho cron 1 lần/ngày)
   await expireStaleBookings(now);
 
@@ -187,11 +192,7 @@ export async function expireStaleBookings(now = new Date()): Promise<number> {
 }
 
 /** Phần trăm được hoàn theo số ngày trước khởi hành. */
-export function refundPercent(daysBeforeStart: number): number {
-  if (daysBeforeStart >= 7) return 100;
-  if (daysBeforeStart >= 3) return 50;
-  return 0;
-}
+export { refundPercent };
 
 function daysUntil(startDate: string, now: Date) {
   const start = new Date(`${startDate}T00:00:00+07:00`).getTime();
@@ -225,7 +226,10 @@ export async function cancelBooking(userId: string, code: string, now = new Date
     if (b.status === "PAID") {
       const [dep] = await tx.select().from(tourDepartures).where(eq(tourDepartures.id, b.departureId));
       const percent = refundPercent(daysUntil(dep.startDate, now));
-      if (percent === 0) throw new AppError("BOOKING_NOT_PAYABLE", "Đã quá hạn huỷ tour (dưới 3 ngày trước khởi hành)");
+      if (percent === 0) {
+        const last = REFUND_TIERS[REFUND_TIERS.length - 1].minDaysBefore;
+        throw new AppError("BOOKING_NOT_PAYABLE", `Đã quá hạn huỷ tour (dưới ${last} ngày trước khởi hành)`);
+      }
       const [paid] = await tx
         .select()
         .from(payments)
@@ -276,3 +280,60 @@ export async function completeRefund(adminId: string, refundId: string, now = ne
 }
 
 export { reholdSeats };
+
+/**
+ * Admin huỷ cả một ngày khởi hành (bão, không đủ khách...).
+ * - Đơn chờ thanh toán → huỷ, trả chỗ + lượt voucher
+ * - Đơn đã thanh toán → yêu cầu hoàn 100% (admin chuyển tiền rồi bấm "Đã hoàn tiền xong" như bình thường)
+ * - Mọi khách bị ảnh hưởng nhận email
+ */
+export async function cancelDeparture(adminId: string, departureId: string, rawReason: string, now = new Date()) {
+  const reason = rawReason.trim();
+  if (reason.length < 5) throw new AppError("VALIDATION", "Nhập lý do huỷ (tối thiểu 5 ký tự) — khách sẽ thấy lý do này");
+
+  const affected = await db.transaction(async (tx) => {
+    const [dep] = await tx.select().from(tourDepartures).where(eq(tourDepartures.id, departureId)).for("update");
+    if (!dep) throw new AppError("NOT_FOUND", "Không tìm thấy lịch khởi hành");
+    if (dep.status === "cancelled") throw new AppError("VALIDATION", "Lịch này đã bị huỷ trước đó");
+    await tx.update(tourDepartures).set({ status: "cancelled" }).where(eq(tourDepartures.id, departureId));
+
+    const list = await tx
+      .select()
+      .from(bookings)
+      .where(and(eq(bookings.departureId, departureId), inArray(bookings.status, ["PENDING_PAYMENT", "PAID"])))
+      .for("update");
+
+    const out: { bookingId: string; paid: boolean; refundAmount: number }[] = [];
+    for (const b of list) {
+      if (b.status === "PENDING_PAYMENT") {
+        await tx.update(bookings).set({ status: "CANCELLED", cancelledAt: now }).where(eq(bookings.id, b.id));
+        await tx.update(payments).set({ status: "expired" }).where(and(eq(payments.bookingId, b.id), eq(payments.status, "pending")));
+        await releaseHold(tx, b);
+        out.push({ bookingId: b.id, paid: false, refundAmount: 0 });
+      } else {
+        const paid = await tx
+          .select()
+          .from(payments)
+          .where(and(eq(payments.bookingId, b.id), eq(payments.status, "succeeded")));
+        await tx.update(bookings).set({ status: "REFUND_REQUESTED" }).where(eq(bookings.id, b.id));
+        let total = 0;
+        for (const p of paid) {
+          await tx.insert(refunds).values({ bookingId: b.id, paymentId: p.id, amount: p.amount, reason: `Huỷ lịch khởi hành: ${reason}` });
+          total += p.amount;
+        }
+        out.push({ bookingId: b.id, paid: true, refundAmount: total });
+      }
+    }
+    await tx.insert(auditLogs).values({
+      actorId: adminId,
+      action: "departure.cancel",
+      entity: "departure",
+      entityId: departureId,
+      data: { reason, bookings: out.length, paid: out.filter((o) => o.paid).length },
+    });
+    return out;
+  });
+
+  for (const a of affected) await notifyDepartureCancelled(a.bookingId, reason, a.paid, a.refundAmount);
+  return { cancelled: affected.filter((a) => !a.paid).length, refundRequested: affected.filter((a) => a.paid).length };
+}

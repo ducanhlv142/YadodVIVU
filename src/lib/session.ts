@@ -21,6 +21,7 @@ export const currentUser = cache(async () => {
       role: users.role,
       isBlocked: users.isBlocked,
       sessionVersion: users.sessionVersion,
+      emailVerified: sql<boolean>`${users.emailVerifiedAt} IS NOT NULL`,
       hasPassword: sql<boolean>`${users.passwordHash} IS NOT NULL`,
     })
     .from(users)

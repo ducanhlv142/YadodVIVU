@@ -63,11 +63,11 @@ async function setupTour(published = true) {
 }
 
 beforeEach(async () => {
-  await db.execute(sql`TRUNCATE email_logs, password_reset_tokens, audit_logs, refunds, tickets, payments, voucher_redemptions, booking_travelers,
+  await db.execute(sql`TRUNCATE rate_limits, email_logs, password_reset_tokens, audit_logs, refunds, tickets, payments, voucher_redemptions, booking_travelers,
     bookings, reviews, wishlists, tour_departures, tour_itinerary_days, tour_images, tours, hotels, destinations,
     vouchers, users RESTART IDENTITY CASCADE`);
-  [admin] = await db.insert(users).values({ email: "admin@t.vn", name: "Admin", role: "admin" }).returning();
-  [customer] = await db.insert(users).values({ email: "c@t.vn", name: "Khách" }).returning();
+  [admin] = await db.insert(users).values({ emailVerifiedAt: new Date(), email: "admin@t.vn", name: "Admin", role: "admin" }).returning();
+  [customer] = await db.insert(users).values({ emailVerifiedAt: new Date(), email: "c@t.vn", name: "Khách" }).returning();
 });
 
 afterAll(closeDb);

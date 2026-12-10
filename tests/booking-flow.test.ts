@@ -16,8 +16,8 @@ function isoDate(daysFromNow: number) {
 }
 
 async function fixture(opts: { capacity?: number; price?: number; startInDays?: number } = {}) {
-  const [user] = await db.insert(users).values({ email: `u${Math.random()}@t.vn`, name: "Test" }).returning();
-  const [user2] = await db.insert(users).values({ email: `v${Math.random()}@t.vn`, name: "Test 2" }).returning();
+  const [user] = await db.insert(users).values({ emailVerifiedAt: new Date(), email: `u${Math.random()}@t.vn`, name: "Test" }).returning();
+  const [user2] = await db.insert(users).values({ emailVerifiedAt: new Date(), email: `v${Math.random()}@t.vn`, name: "Test 2" }).returning();
   const [dest] = await db.insert(destinations).values({ slug: `d${Math.random()}`, name: "Đà Nẵng" }).returning();
   const [tour] = await db
     .insert(tours)
@@ -66,7 +66,7 @@ async function payWithMock(userId: string, code: string, opts: { outcome?: "succ
 }
 
 beforeEach(async () => {
-  await db.execute(sql`TRUNCATE email_logs, password_reset_tokens, audit_logs, refunds, tickets, payments, voucher_redemptions, booking_travelers,
+  await db.execute(sql`TRUNCATE rate_limits, email_logs, password_reset_tokens, audit_logs, refunds, tickets, payments, voucher_redemptions, booking_travelers,
     bookings, reviews, wishlists, tour_departures, tour_itinerary_days, tour_images, tours, hotels, destinations,
     vouchers, users RESTART IDENTITY CASCADE`);
 });

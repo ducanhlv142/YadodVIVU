@@ -128,7 +128,8 @@ export async function resetPassword(raw: unknown, now = new Date()) {
     if (!used) throw invalid;
     await tx
       .update(users)
-      .set({ passwordHash, sessionVersion: sql`${users.sessionVersion} + 1` })
+      // Nhận được mã qua email = đã chứng minh sở hữu email
+      .set({ passwordHash, sessionVersion: sql`${users.sessionVersion} + 1`, emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, now())` })
       .where(eq(users.id, user.id));
     await tx.insert(auditLogs).values({ actorId: user.id, action: "user.password_reset", entity: "user", entityId: user.id });
   });
@@ -182,10 +183,12 @@ export async function changePassword(userId: string, raw: unknown) {
 /** Tìm hoặc tạo user theo email Google đã xác minh. Trả null nếu tài khoản bị khoá. */
 export async function findOrCreateOAuthUser(rawEmail: string, name: string | null | undefined) {
   const email = normEmail(rawEmail);
+  // Google đã xác minh email → coi như đã xác minh ở hệ thống mình
   await db
     .insert(users)
-    .values({ email, name: name?.trim() || email.split("@")[0] })
+    .values({ email, name: name?.trim() || email.split("@")[0], emailVerifiedAt: new Date() })
     .onConflictDoNothing({ target: users.email });
+  await db.update(users).set({ emailVerifiedAt: new Date() }).where(and(eq(users.email, email), isNull(users.emailVerifiedAt)));
   const [user] = await db.select().from(users).where(eq(users.email, email));
   return user && !user.isBlocked ? user : null;
 }

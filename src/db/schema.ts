@@ -72,6 +72,8 @@ export const users = pgTable("users", {
   passwordHash: text("password_hash"),
   role: userRole("role").notNull().default("customer"),
   isBlocked: boolean("is_blocked").notNull().default(false),
+  /** Null = chưa xác minh email (chưa được đặt tour). Tài khoản Google được coi là đã xác minh. */
+  emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
   /** Tăng lên khi đổi/khôi phục mật khẩu → mọi phiên đăng nhập cũ hết hiệu lực. */
   sessionVersion: integer("session_version").notNull().default(0),
   createdAt: createdAt(),
@@ -397,6 +399,16 @@ export const passwordResetTokens = pgTable(
   },
   (t) => [index("password_reset_user_idx").on(t.userId, t.createdAt)],
 );
+
+/**
+ * Bộ đếm giới hạn tần suất (cửa sổ cố định), lưu trong DB để đúng cả khi chạy nhiều instance/serverless.
+ * key ví dụ: "login:email:a@b.vn", "login:ip:1.2.3.4"
+ */
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull().default(0),
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+});
 
 export const auditLogs = pgTable("audit_logs", {
   id: uuid("id").primaryKey().defaultRandom(),
