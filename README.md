@@ -1,144 +1,393 @@
-# YadodVIVU
+<div align="center">
 
-Nền tảng đặt tour du lịch, viết lại hoàn toàn từ dự án môn học *VivuTour* (Java Servlet/JSP) sang stack hiện đại.
-Có thanh toán online thật, và **cùng một codebase** chạy được ở 3 chế độ: giả lập, sandbox và tiền thật.
+# 🌏 YadodVIVU
 
-## Stack
+**Nền tảng đặt tour du lịch trong nước: giữ chỗ tức thì, giá minh bạch, thanh toán online thật.**
+
+![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
+![Drizzle](https://img.shields.io/badge/Drizzle_ORM-C5F74F?logo=drizzle&logoColor=black)
+![Tailwind](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-45_passed-success)
+
+[Tính năng](#-tính-năng) · [Cài đặt](#-cài-đặt-từng-bước-windows) · [Thanh toán](#-thanh-toán-3-chế-độ) · [Kiến trúc](#-kiến-trúc) · [Roadmap](#-roadmap)
+
+</div>
+
+---
+
+Dự án được viết lại hoàn toàn từ bài tập môn học *VivuTour* (Java Servlet/JSP) sang stack hiện đại. Mục tiêu là **chạy thật được**: cùng một codebase vừa test thoải mái bằng cổng giả lập, vừa thu tiền thật khi deploy, chỉ khác nhau ở file cấu hình.
+
+## 📸 Giao diện
+
+| Đặt tour | Cổng thanh toán giả lập | Vé điện tử |
+|:---:|:---:|:---:|
+| ![Đặt tour](docs/screenshots/dat-tour.png) | ![MockPay](docs/screenshots/mockpay.png) | ![Vé](docs/screenshots/ve-dien-tu.png) |
+
+## ✨ Tính năng
+
+**Khách hàng**
+- Tìm và lọc tour theo điểm đến, loại tour, ngày khởi hành và mức giá
+- Mỗi tour có nhiều ngày khởi hành, mỗi ngày có **giá và số chỗ riêng**
+- Đặt tour **giữ chỗ 15 phút**, có đồng hồ đếm ngược
+- Ưu đãi nhóm tự động (từ 3 khách −5%, từ 6 khách −10%, từ 10 khách −15%) và mã giảm giá
+- Thanh toán qua **VNPay** (thẻ/QR) hoặc **chuyển khoản VietQR** (SePay), trang tự cập nhật khi tiền về
+- Vé điện tử, lịch sử đơn, **huỷ tour và hoàn tiền theo chính sách** (≥7 ngày trước khởi hành hoàn 100%, 3–6 ngày hoàn 50%, dưới 3 ngày không được huỷ)
+
+**Quản trị**
+- Dashboard: doanh thu tháng, đơn chờ, đơn đã thanh toán, danh sách đơn mới
+- Duyệt yêu cầu hoàn tiền
+
+**Độ tin cậy** *(chỗ yếu nhất của bản cũ)*
+- 🔒 **Không bán vượt chỗ.** Hai người tranh chỗ cuối cùng thì chỉ một người được
+- 🔁 **Callback idempotent.** Cổng thanh toán gọi lại bao nhiêu lần cũng chỉ xử lý một lần
+- 💰 **Server tự tính giá** và so khớp số tiền cổng báo về. Không tin giá client gửi lên
+- ⏰ **Tiền về muộn vẫn xử lý đúng.** Còn chỗ thì xác nhận, hết chỗ thì tự tạo yêu cầu hoàn tiền
+- 🛡️ Mật khẩu hash bằng bcrypt, quyền admin kiểm tra lại trong DB, chống open-redirect, key bí mật chỉ nằm trong `.env`
+- 🚫 **App từ chối khởi động** nếu cấu hình thanh toán nguy hiểm, ví dụ bật production trên máy dev
+
+## 🧱 Công nghệ
 
 | Phần | Công nghệ |
 |---|---|
-| Framework | Next.js 16 (App Router, Server Actions) + TypeScript |
-| Database | PostgreSQL + Drizzle ORM (migration là file SQL trong `drizzle/`) |
-| Auth | Auth.js v5: email/mật khẩu (bcrypt), JWT session, phân quyền admin |
-| UI | Tailwind CSS v4 |
-| Validate | Zod (chung cho form & server) |
-| Test | Vitest (unit + integration với Postgres thật) |
-| Thanh toán | Mock · VNPay · SePay (VietQR) qua interface `PaymentGateway` chung |
+| Framework | Next.js 16 (App Router, Server Components, Server Actions) + TypeScript |
+| Database | PostgreSQL 16 + Drizzle ORM. Migration là file SQL thuần trong `drizzle/` |
+| Đăng nhập | Auth.js v5 (email/mật khẩu, JWT session) |
+| Giao diện | Tailwind CSS v4 |
+| Kiểm tra dữ liệu | Zod, dùng chung cho form và server |
+| Test | Vitest: unit test và integration test chạy với Postgres thật |
+| Thanh toán | Interface `PaymentGateway` chung cho Mock, VNPay, SePay |
 
-## Chạy nhanh
+---
 
-```bash
-npm install
-cp .env.example .env          # sửa AUTH_SECRET: npx auth secret
-npm run db:up                 # Postgres qua Docker (hoặc dùng Postgres có sẵn)
-npm run db:migrate
-npm run db:seed
-npm run dev                   # http://localhost:3000
-```
+## 🚀 Cài đặt từng bước (Windows)
 
-Tài khoản mẫu:
-- Admin: `admin@yadodvivu.local` / `Admin@123`
-- Khách: `customer@yadodvivu.local` / `Customer@123`
+> Các lệnh dưới đây chạy trong **PowerShell**. Trên macOS/Linux dùng y hệt, chỉ khác lệnh copy file (`cp` thay cho `Copy-Item`).
 
-Voucher mẫu: `CHAOMUNG10` (−10%, tối đa 500k, đơn từ 2tr), `GIAM200K`.
+### Bước 0: Cài công cụ (chỉ làm một lần)
 
-## Chạy test
-
-```bash
-createdb yadodvivu_test       # hoặc tạo DB rỗng tên yadodvivu_test
-npm test                      # đổi DB bằng TEST_DATABASE_URL nếu cần
-```
-
-Test integration chạy trên Postgres thật. Các case được cover gồm: 2 người tranh chỗ cuối cùng, callback gửi lặp lại, sai số tiền, tiền về sau khi đơn hết hạn, voucher hết lượt, huỷ đơn & hoàn tiền.
-
-## Thanh toán: 3 chế độ
-
-Đặt bằng `PAYMENT_MODE` + `PAYMENT_PROVIDERS` trong `.env`. Code nghiệp vụ không phân biệt chế độ.
-
-| `PAYMENT_MODE` | Dùng khi | Cổng |
+| Công cụ | Tải ở đâu | Ghi chú |
 |---|---|---|
-| `mock` | Dev hằng ngày, chạy test, demo offline | `mock`: trang giả lập có nút Thành công/Thất bại |
-| `sandbox` | Kiểm tra tích hợp với cổng thật, không mất tiền | `vnpay`, `sepay` với key test |
-| `production` | Server deploy, thu tiền thật | `vnpay`, `sepay` với key thật |
+| **Node.js 22 LTS** | [nodejs.org](https://nodejs.org) | Next.js 16 cần Node ≥ 20.9 |
+| **Git** | [git-scm.com](https://git-scm.com) | |
+| **Docker Desktop** | [docker.com](https://www.docker.com/products/docker-desktop/) | Dùng để chạy PostgreSQL. Khi cài sẽ yêu cầu bật WSL2, đồng ý rồi khởi động lại máy |
 
-App **từ chối khởi động** nếu cấu hình nguy hiểm, ví dụ: production chạy trên máy dev, production trỏ URL sandbox, bật cổng mock ngoài chế độ mock, thiếu key, hoặc `AUTH_SECRET` yếu. Ngoài production, web hiện banner vàng "CHẾ ĐỘ TEST".
+Kiểm tra lại sau khi cài:
 
-### Luồng chung
-
-```
-Khách đặt tour → giữ chỗ 15 phút (PENDING_PAYMENT)
-  → chọn cổng → tạo payment (ref riêng) → cổng / QR
-  → cổng gọi IPN/webhook → xác thực chữ ký → so khớp số tiền
-  → PAID + xuất vé    (idempotent: callback lặp lại không xử lý lần 2)
-Quá 15 phút chưa trả → EXPIRED, nhả chỗ + trả lượt voucher
-Tiền về muộn → còn chỗ thì giữ lại và xác nhận, hết chỗ thì tạo yêu cầu hoàn tiền
+```powershell
+node -v      # v22.x
+npm -v
+git --version
+docker -v
 ```
 
-Trang `return` của cổng **chỉ để hiển thị**. Đơn chỉ được xác nhận qua IPN/webhook có chữ ký hợp lệ.
+<details>
+<summary>⚠️ <code>npm</code> báo lỗi "running scripts is disabled on this system"?</summary>
 
-### VNPay (sandbox)
+Chạy lệnh dưới **một lần**, sau đó mở lại PowerShell:
 
-1. Đăng ký key test: https://sandbox.vnpayment.vn/devreg/
-2. `.env`: `PAYMENT_MODE=sandbox`, `PAYMENT_PROVIDERS=vnpay`, `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`
-3. Khai báo IPN URL trên trang merchant: `<APP_URL>/api/payments/vnpay/ipn`
-4. Dùng thẻ test NCB trong tài liệu VNPay gửi kèm khi đăng ký.
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+</details>
 
-### SePay (QR chuyển khoản)
+### Bước 1: Lấy code về máy
 
-1. Liên kết tài khoản ngân hàng trên my.sepay.vn (dùng được tài khoản cá nhân).
-2. Tạo webhook: URL `<APP_URL>/api/payments/sepay/webhook`, sự kiện **Có tiền vào**, chứng thực **API Key**.
-3. Cấu hình *mã thanh toán* có tiền tố trùng `SEPAY_PAYMENT_PREFIX` (mặc định `YDV`). Mã đơn có dạng `YDVXXXXXXXX` và cũng là nội dung chuyển khoản.
-4. `.env`: `SEPAY_WEBHOOK_API_KEY`, `SEPAY_BANK_CODE`, `SEPAY_ACCOUNT_NUMBER`, `SEPAY_ACCOUNT_NAME`
-5. Test không mất tiền: vào tài khoản Demo → *Giao dịch → Giả lập giao dịch*.
-
-> ⚠️ Định dạng webhook và header xác thực của SePay được viết theo tài liệu công khai. Lần đầu tích hợp hãy dùng *Gửi thử* trên dashboard để đối chiếu payload.
-
-### Nhận webhook khi chạy local
-
-Cổng thanh toán cần gọi được vào máy của bạn:
-
-```bash
-cloudflared tunnel --url http://localhost:3000    # hoặc: ngrok http 3000
+```powershell
+git clone https://github.com/ducanhlv142/YadodVIVU.git
+cd YadodVIVU
+npm install
 ```
 
-Đặt `APP_URL` bằng URL tunnel, rồi khai báo URL đó cho IPN/webhook.
+### Bước 2: Tạo file cấu hình `.env`
 
-### Checklist lên production
+```powershell
+Copy-Item .env.example .env
+```
 
-- [ ] `PAYMENT_MODE=production`, `NODE_ENV=production`, key thật nằm trong biến môi trường của server (**không commit**)
+Tạo chuỗi bí mật bằng lệnh dưới. Chạy **hai lần** để có hai chuỗi khác nhau:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
+
+Mở `.env` (ví dụ `code .env`) và dán vào:
+
+```env
+AUTH_SECRET="<chuỗi thứ nhất>"
+CRON_SECRET="<chuỗi thứ hai>"
+```
+
+Các dòng còn lại để nguyên. `DATABASE_URL` mặc định đã khớp với Postgres chạy bằng Docker. `PAYMENT_MODE="mock"` nghĩa là dùng cổng giả lập, không cần key thanh toán.
+
+### Bước 3: Bật database
+
+Mở **Docker Desktop**, đợi đến khi thấy *Engine running*, rồi chạy:
+
+```powershell
+npm run db:up
+docker ps            # thấy container postgres:16-alpine ở trạng thái "Up" là được
+```
+
+### Bước 4: Tạo bảng và nạp dữ liệu mẫu
+
+```powershell
+npm run db:migrate   # → ✓ Migration xong
+npm run db:seed      # → ✓ Seed xong: 2 user, 5 điểm đến, 4 tour, 16 lịch khởi hành, 2 voucher
+```
+
+> ⚠️ `db:seed` **xoá sạch dữ liệu hiện có** rồi tạo lại từ đầu. Chỉ chạy khi muốn reset.
+
+### Bước 5: Chạy web 🎉
+
+```powershell
+npm run dev
+```
+
+Mở **http://localhost:3000**.
+
+| Vai trò | Email | Mật khẩu |
+|---|---|---|
+| Khách hàng | `customer@yadodvivu.local` | `Customer@123` |
+| Quản trị | `admin@yadodvivu.local` | `Admin@123` |
+
+| Mã giảm giá | Ưu đãi |
+|---|---|
+| `CHAOMUNG10` | −10%, tối đa 500.000 ₫, áp cho đơn từ 2 triệu |
+| `GIAM200K` | −200.000 ₫ (giới hạn 5 lượt) |
+
+**Thử nguyên luồng đặt tour:**
+1. Đăng nhập bằng tài khoản khách, chọn một tour rồi bấm **Đặt ngay**.
+2. Tăng lên 6 khách, nhập mã `CHAOMUNG10`, bấm **Giữ chỗ & tiếp tục**.
+3. Bấm **Thanh toán**. Ở trang MockPay bấm **✓ Thành công** để nhận vé điện tử.
+4. Bấm **Huỷ tour & yêu cầu hoàn tiền**.
+5. Đăng nhập bằng tài khoản admin, vào **Quản trị** rồi bấm **Đã hoàn tiền xong**.
+
+> Những lần sau chỉ cần mở Docker Desktop, rồi chạy `npm run db:up` và `npm run dev`.
+
+### Bước 6 (tuỳ chọn): Chạy test
+
+```powershell
+docker compose exec db createdb -U postgres yadodvivu_test   # chỉ cần làm lần đầu
+npm test                                                     # → 45 passed
+```
+
+Integration test chạy trên Postgres thật và cover các tình huống: 2 người tranh chỗ cuối, callback gửi lặp, sai số tiền, tiền về sau khi đơn hết hạn, voucher hết lượt, huỷ đơn và hoàn tiền.
+
+### 🩺 Lỗi hay gặp
+
+| Triệu chứng | Cách sửa |
+|---|---|
+| `ECONNREFUSED 127.0.0.1:5432` | Docker chưa chạy, hoặc chưa chạy `npm run db:up` |
+| `port 5432 is already allocated` | Máy đang có PostgreSQL cài sẵn chiếm cổng. Tắt service `postgresql-x64-…` trong *Services*, **hoặc** sửa `docker-compose.yml` thành `"5433:5432"` và đổi `DATABASE_URL` sang `localhost:5433` |
+| `Biến môi trường không hợp lệ` | Chưa tạo `.env`, hoặc `.env` không nằm ở thư mục gốc (cùng chỗ với `package.json`) |
+| `Cấu hình thanh toán không hợp lệ` | Đã đổi `PAYMENT_MODE`/`PAYMENT_PROVIDERS` nhưng thiếu key. Đổi về `mock` để chạy local |
+| Cổng 3000 đang bị dùng | Chạy `npm run dev -- -p 3001` và đổi `APP_URL` thành `http://localhost:3001` |
+| Đăng nhập xong vẫn bị đẩy ra ngoài | `AUTH_SECRET` vừa bị đổi. Tắt `npm run dev`, chạy lại rồi đăng nhập lại |
+| Ảnh tour không hiện | Mạng đang chặn `images.unsplash.com`. Web vẫn chạy bình thường |
+
+---
+
+## 💳 Thanh toán: 3 chế độ
+
+Chế độ được chọn bằng `PAYMENT_MODE` và `PAYMENT_PROVIDERS` trong `.env`. **Code nghiệp vụ không phân biệt chế độ.**
+
+| `PAYMENT_MODE` | Dùng khi | Cổng | Tiền thật? |
+|---|---|---|:---:|
+| `mock` | Dev hằng ngày, chạy test, demo offline | `mock` (trang giả lập có nút Thành công / Thất bại) | ❌ |
+| `sandbox` | Kiểm tra tích hợp với cổng thật | `vnpay`, `sepay` dùng key test | ❌ |
+| `production` | Server đã deploy | `vnpay`, `sepay` dùng key thật | ✅ |
+
+Ở mọi chế độ trừ production, web hiện **banner vàng "CHẾ ĐỘ TEST"**. App sẽ **không chịu khởi động** trong các trường hợp sau:
+- bật production trên máy dev
+- production nhưng trỏ tới URL sandbox
+- bật cổng mock ngoài chế độ mock
+- thiếu key thanh toán
+- `AUTH_SECRET` yếu
+
+### Luồng thanh toán
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor K as Khách
+    participant W as YadodVIVU
+    participant DB as PostgreSQL
+    participant G as Cổng thanh toán
+
+    K->>W: Đặt tour (ngày, số khách, voucher)
+    W->>DB: Giữ chỗ atomic + tính giá ở server
+    W-->>K: Đơn PENDING_PAYMENT, giữ 15 phút
+    K->>W: Chọn phương thức, bấm Thanh toán
+    W->>DB: Tạo payment (ref riêng)
+    W-->>K: Chuyển tới cổng / hiện VietQR
+    K->>G: Thanh toán
+    G->>W: IPN / webhook (có chữ ký)
+    W->>W: Xác thực chữ ký, so khớp số tiền
+    W->>DB: PAID + xuất vé (idempotent)
+    W-->>G: OK
+    Note over W,DB: Quá 15 phút chưa trả thì EXPIRED, nhả chỗ và trả lượt voucher
+```
+
+> Trang *return* mà cổng trả khách về **chỉ dùng để hiển thị**. Đơn chỉ được xác nhận qua IPN/webhook có chữ ký hợp lệ.
+
+### Trạng thái đơn
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING_PAYMENT: Đặt tour
+    PENDING_PAYMENT --> PAID: Thanh toán thành công
+    PENDING_PAYMENT --> EXPIRED: Quá hạn giữ chỗ
+    PENDING_PAYMENT --> CANCELLED: Khách huỷ
+    EXPIRED --> PAID: Tiền về muộn, còn chỗ
+    EXPIRED --> REFUND_REQUESTED: Tiền về muộn, hết chỗ
+    PAID --> REFUND_REQUESTED: Khách huỷ (≥ 3 ngày trước khởi hành)
+    REFUND_REQUESTED --> REFUNDED: Admin xác nhận đã hoàn
+    PAID --> COMPLETED: Đã đi tour
+```
+
+### VNPay sandbox
+
+1. Đăng ký key test tại https://sandbox.vnpayment.vn/devreg/
+2. Điền vào `.env`:
+   ```env
+   PAYMENT_MODE="sandbox"
+   PAYMENT_PROVIDERS="vnpay"
+   VNPAY_TMN_CODE="..."
+   VNPAY_HASH_SECRET="..."
+   ```
+3. Khai báo **IPN URL** trên trang merchant: `<APP_URL>/api/payments/vnpay/ipn`
+4. Thanh toán bằng thẻ test NCB có trong tài liệu VNPay gửi kèm.
+
+### SePay (chuyển khoản VietQR)
+
+1. Liên kết tài khoản ngân hàng trên [my.sepay.vn](https://my.sepay.vn). Tài khoản cá nhân cũng dùng được.
+2. Tạo webhook với URL `<APP_URL>/api/payments/sepay/webhook`, sự kiện **Có tiền vào**, chứng thực **API Key**.
+3. Cấu hình *mã thanh toán* với tiền tố trùng `SEPAY_PAYMENT_PREFIX` (mặc định `YDV`). Mã đơn có dạng `YDVXXXXXXXX` và cũng chính là nội dung chuyển khoản.
+4. Điền `SEPAY_WEBHOOK_API_KEY`, `SEPAY_BANK_CODE`, `SEPAY_ACCOUNT_NUMBER`, `SEPAY_ACCOUNT_NAME` vào `.env`.
+5. Test không mất tiền: trong tài khoản Demo, vào **Giao dịch → Giả lập giao dịch**.
+
+> ⚠️ Payload webhook và header xác thực của SePay được viết theo tài liệu công khai. Lần đầu tích hợp, dùng nút *Gửi thử* trên dashboard SePay để đối chiếu.
+
+### Nhận webhook khi chạy trên máy local
+
+Cổng thanh toán phải gọi được vào máy của bạn, nên cần mở một tunnel:
+
+```powershell
+cloudflared tunnel --url http://localhost:3000     # hoặc: ngrok http 3000
+```
+
+Đặt `APP_URL` bằng URL mà tunnel cấp, rồi khai báo URL đó cho IPN/webhook.
+
+### ✅ Checklist trước khi lên production
+
+- [ ] `PAYMENT_MODE=production` và `NODE_ENV=production`. Key thật nằm trong biến môi trường của server, **không commit lên git**
 - [ ] `VNPAY_PAYMENT_URL` là URL cổng thật do VNPay cấp
-- [ ] `AUTH_SECRET` ≥ 32 ký tự ngẫu nhiên, đặt `CRON_SECRET`
-- [ ] DB production riêng, chạy `npm run db:migrate` khi deploy
-- [ ] Test 1 giao dịch nhỏ rồi tự hoàn tiền
-- [ ] VNPay/MoMo bản chính thức thường yêu cầu hợp đồng merchant (doanh nghiệp / hộ kinh doanh). Kinh doanh lữ hành thật cần giấy phép riêng.
+- [ ] `AUTH_SECRET` dài ≥ 32 ký tự ngẫu nhiên, đã đặt `CRON_SECRET`
+- [ ] Dùng database production riêng, chạy `npm run db:migrate` mỗi lần deploy
+- [ ] Thử một giao dịch nhỏ rồi tự hoàn tiền
+- [ ] VNPay/MoMo bản chính thức thường yêu cầu hợp đồng merchant (doanh nghiệp hoặc hộ kinh doanh). Kinh doanh lữ hành thật cần có giấy phép riêng
 
-## Cron
+---
 
-`vercel.json` gọi `/api/cron/expire-bookings` để huỷ đơn quá hạn. Nếu gói hosting giới hạn tần suất cron cũng không sao, vì mỗi lần có đơn mới app tự nhả các chỗ đang bị giữ quá hạn.
+## 🏗 Kiến trúc
 
-## Cấu trúc
+```mermaid
+flowchart LR
+    subgraph C["Client"]
+        UI[Trang web<br/>Server & Client Components]
+    end
+    subgraph N["Next.js"]
+        SA[Server Actions<br/>app/actions.ts]
+        API[API routes<br/>IPN · webhook · cron]
+        SV[Nghiệp vụ<br/>server/bookings.ts<br/>server/payments.ts]
+        PG[PaymentGateway<br/>mock · vnpay · sepay]
+    end
+    DB[(PostgreSQL)]
+    GW[VNPay / SePay]
+
+    UI --> SA --> SV
+    API --> SV
+    SV --> PG
+    SV --> DB
+    PG <--> GW
+    GW -- callback --> API
+```
 
 ```
 src/
-  app/                    # routes (App Router)
-    actions.ts            # Server Actions: đăng ký, đặt tour, thanh toán, huỷ, admin
-    api/payments/         # IPN VNPay, webhook SePay, return URL
-    api/cron/             # job huỷ đơn quá hạn
-    pay/mock/             # trang cổng giả lập
-  db/schema.ts            # toàn bộ schema DB
-  lib/payments/           # PaymentGateway + mock / vnpay / sepay
-  lib/env.ts              # đọc & chặn cấu hình nguy hiểm
-  lib/pricing.ts          # tính giá (giảm nhóm, voucher)
-  server/bookings.ts      # giữ chỗ, hết hạn, huỷ, hoàn tiền
-  server/payments.ts      # xử lý callback idempotent
-drizzle/                  # migration SQL
-scripts/                  # migrate, seed
-tests/                    # vitest
+├── app/                      # Routes (App Router)
+│   ├── actions.ts            # Server Actions: đăng ký, đặt tour, thanh toán, huỷ, admin
+│   ├── api/payments/         # IPN VNPay, webhook SePay, return URL
+│   ├── api/cron/             # Job huỷ đơn quá hạn
+│   ├── pay/mock/             # Trang cổng giả lập
+│   ├── tours/ · book/ · bookings/ · admin/
+├── db/schema.ts              # Toàn bộ schema DB
+├── lib/
+│   ├── payments/             # PaymentGateway + mock / vnpay / sepay
+│   ├── env.ts                # Đọc và chặn cấu hình nguy hiểm
+│   └── pricing.ts            # Tính giá: giảm nhóm, voucher
+└── server/
+    ├── bookings.ts           # Giữ chỗ, hết hạn, huỷ, hoàn tiền
+    ├── payments.ts           # Xử lý callback idempotent
+    └── queries.ts            # Truy vấn cho các trang
+drizzle/                      # Migration SQL
+scripts/                      # migrate, seed
+tests/                        # Vitest
 ```
 
-Đổi schema: sửa `src/db/schema.ts` → `npm run db:generate` → `npm run db:migrate`.
+### Database
 
-## Roadmap
+Thay đổi lớn nhất so với bản cũ: **tách tour khỏi lịch khởi hành**.
 
-- [x] Nền móng: DB, auth, phân quyền, layout
-- [x] Catalog: trang chủ, lọc tour, chi tiết, lịch khởi hành
+| Bảng | Vai trò |
+|---|---|
+| `tours`, `tour_images`, `tour_itinerary_days` | Thông tin chung, ảnh, lịch trình |
+| `tour_departures` | Từng ngày khởi hành: giá, sức chứa, số chỗ đang giữ (có ràng buộc CHECK chống vượt) |
+| `bookings`, `booking_travelers` | Đơn đặt tour và người đi |
+| `payments` | Mỗi lần thanh toán. `(provider, provider_txn_id)` là UNIQUE để chống xử lý trùng |
+| `refunds` | Yêu cầu hoàn tiền |
+| `vouchers`, `voucher_redemptions` | Mã giảm giá và lượt đã dùng |
+| `tickets`, `reviews`, `wishlists`, `audit_logs` | Vé, đánh giá, yêu thích, nhật ký |
+
+Tiền lưu dạng **số nguyên VND**, không dùng float.
+
+Muốn đổi schema thì sửa `src/db/schema.ts`, sau đó chạy `npm run db:generate` và `npm run db:migrate`.
+
+## 📜 Lệnh
+
+| Lệnh | Tác dụng |
+|---|---|
+| `npm run dev` | Chạy web ở chế độ phát triển |
+| `npm run build` / `npm start` | Build và chạy bản production |
+| `npm test` | Chạy toàn bộ test |
+| `npm run typecheck` | Kiểm tra kiểu TypeScript |
+| `npm run db:up` | Bật PostgreSQL bằng Docker |
+| `npm run db:generate` | Sinh migration từ schema |
+| `npm run db:migrate` | Áp migration vào database |
+| `npm run db:seed` | Reset và nạp dữ liệu mẫu |
+| `npm run db:studio` | Mở giao diện xem database |
+
+## ⏱ Cron
+
+`vercel.json` gọi `/api/cron/expire-bookings` để huỷ các đơn quá hạn giữ chỗ. Nếu gói hosting giới hạn tần suất cron thì cũng không sao, vì mỗi lần có đơn mới app tự nhả các chỗ đang bị giữ quá hạn.
+
+## 🗺 Roadmap
+
+- [x] Nền móng: database, đăng nhập, phân quyền, layout
+- [x] Catalog: trang chủ, lọc tour, trang chi tiết, gallery, lịch khởi hành
 - [x] Đặt tour: giữ chỗ, voucher, giảm giá nhóm
-- [x] Thanh toán: Mock, VNPay, SePay, idempotency, hết hạn, tiền về muộn
-- [x] Vé điện tử, đơn của tôi, huỷ & hoàn tiền theo chính sách
+- [x] Thanh toán: Mock, VNPay, SePay; idempotency, hết hạn, tiền về muộn
+- [x] Vé điện tử, trang đơn của tôi, huỷ và hoàn tiền theo chính sách
 - [ ] Admin CRUD: tour, lịch khởi hành, khách sạn, voucher, người dùng
-- [ ] Email xác nhận + vé có QR (Resend + React Email)
+- [ ] Email xác nhận kèm vé có mã QR (Resend + React Email)
 - [ ] Upload ảnh (Cloudinary / R2)
-- [ ] Review sau chuyến đi, wishlist
+- [ ] Đánh giá sau chuyến đi, danh sách yêu thích
 - [ ] Đăng nhập Google, quên mật khẩu qua OTP email
 - [ ] Biểu đồ doanh thu, xuất báo cáo
-- [ ] E2E test (Playwright), CI GitHub Actions
+- [ ] E2E test (Playwright), CI với GitHub Actions
+
+## 🙏 Ghi công
+
+Ảnh tour lấy từ [Unsplash](https://unsplash.com), dùng theo giấy phép Unsplash.
