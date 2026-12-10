@@ -338,6 +338,8 @@ export const reviews = pgTable(
       .references(() => users.id),
     rating: integer("rating").notNull(),
     comment: text("comment"),
+    /** Admin ẩn review vi phạm (spam, xúc phạm...). Review ẩn không tính vào điểm trung bình. */
+    isHidden: boolean("is_hidden").notNull().default(false),
     createdAt: createdAt(),
   },
   (t) => [check("reviews_rating_ck", sql`${t.rating} BETWEEN 1 AND 5`), index("reviews_tour_idx").on(t.tourId)],
@@ -446,6 +448,7 @@ export const bookingsRelations = relations(bookings, ({ one, many }) => ({
   travelersList: many(bookingTravelers),
   payments: many(payments),
   ticket: one(tickets),
+  review: one(reviews),
 }));
 
 export const bookingTravelersRelations = relations(bookingTravelers, ({ one }) => ({

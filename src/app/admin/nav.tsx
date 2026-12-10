@@ -11,6 +11,7 @@ const ITEMS = [
   { href: "/admin/tours", label: "Tour", icon: "🗺️" },
   { href: "/admin/destinations", label: "Điểm đến & khách sạn", icon: "📍" },
   { href: "/admin/vouchers", label: "Mã giảm giá", icon: "🎟️" },
+  { href: "/admin/reviews", label: "Đánh giá", icon: "⭐" },
   { href: "/admin/users", label: "Người dùng", icon: "👥" },
   { href: "/admin/emails", label: "Nhật ký email", icon: "✉️" },
 ];

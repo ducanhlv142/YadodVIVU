@@ -9,7 +9,7 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 ![Drizzle](https://img.shields.io/badge/Drizzle_ORM-C5F74F?logo=drizzle&logoColor=black)
 ![Tailwind](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-85_passed-success)
+![Tests](https://img.shields.io/badge/tests-95_unit_%2B_8_e2e-success-success)
 
 [Tính năng](#-tính-năng) · [Cài đặt](#-cài-đặt-từng-bước-windows) · [Thanh toán](#-thanh-toán-3-chế-độ) · [Kiến trúc](#-kiến-trúc) · [Roadmap](#-roadmap)
 
@@ -25,6 +25,8 @@ Dự án được viết lại hoàn toàn từ bài tập môn học *VivuTour*
 |:---:|:---:|:---:|
 | ![Đặt tour](docs/screenshots/dat-tour.png) | ![MockPay](docs/screenshots/mockpay.png) | ![Vé](docs/screenshots/ve-dien-tu.png) |
 
+<p align="center"><img src="docs/screenshots/admin-doanh-thu.png" alt="Dashboard doanh thu" width="85%"></p>
+
 | Quản trị đơn | Email vé điện tử | Check-in trên điện thoại |
 |:---:|:---:|:---:|
 | ![Quản trị đơn](docs/screenshots/admin-don.png) | ![Email vé](docs/screenshots/email-ve.png) | ![Check-in](docs/screenshots/checkin-mobile.png) |
@@ -39,14 +41,17 @@ Dự án được viết lại hoàn toàn từ bài tập môn học *VivuTour*
 - Thanh toán qua **VNPay** (thẻ/QR) hoặc **chuyển khoản VietQR** (SePay), trang tự cập nhật khi tiền về
 - **Vé điện tử có mã QR**, gửi kèm email ngay khi thanh toán xong
 - Lịch sử đơn, **huỷ tour và hoàn tiền theo chính sách** (≥7 ngày trước khởi hành hoàn 100%, 3–6 ngày hoàn 50%, dưới 3 ngày không được huỷ). Có email báo khi gửi yêu cầu và khi đã hoàn
+- **Đánh giá sau chuyến đi:** tour kết thúc thì đơn tự chuyển "Đã hoàn thành" và khách nhận email mời đánh giá. Chỉ người đã đi mới được đánh giá, mỗi đơn một lần
+- **Tour yêu thích:** bấm ♡ trên thẻ tour hoặc trang chi tiết, xem lại ở trang Yêu thích
 - **Tài khoản:** đăng ký, đăng nhập bằng email hoặc Google, **quên mật khẩu qua mã OTP gửi email**, trang hồ sơ, đổi mật khẩu
 
 **Quản trị** (`/admin`)
-- **Tổng quan:** doanh thu tháng, đơn chờ, đơn đã trả, yêu cầu hoàn tiền, nhật ký thao tác
+- **Tổng quan:** biểu đồ doanh thu thuần 12 tháng (thu trừ hoàn), top tour 90 ngày, đơn chờ, yêu cầu hoàn tiền, nhật ký thao tác
 - **Tour:** tạo/sửa, lịch trình từng ngày (kéo lên xuống), ảnh bìa + gallery, đăng/ẩn, xoá mềm. Có checklist nhắc việc còn thiếu trước khi đăng
 - **Lịch khởi hành:** thêm ngày đi (ngày về tự tính), sửa giá, sức chứa, ngừng bán
 - **Điểm đến & khách sạn**, **mã giảm giá** (theo % có trần hoặc số tiền cố định, giới hạn lượt, thời hạn)
-- **Đơn đặt tour:** lọc theo trạng thái, tìm theo mã/tên/SĐT, phân trang, đánh dấu đã đi xong
+- **Đơn đặt tour:** lọc theo trạng thái, tìm theo mã/tên/SĐT, phân trang, đánh dấu đã đi xong, **xuất Excel (CSV)** theo bộ lọc đang xem
+- **Đánh giá:** xem và ẩn đánh giá spam/xúc phạm (đánh giá ẩn không tính điểm)
 - **Check-in vé:** hướng dẫn viên quét QR trên vé bằng camera điện thoại → mở thẳng trang xác nhận, mỗi vé chỉ check-in được một lần
 - **Người dùng:** khoá/mở khoá (bị đăng xuất ngay), cấp/thu hồi quyền admin
 - **Nhật ký email:** xem lại mọi email hệ thống đã gửi
@@ -73,7 +78,7 @@ Dự án được viết lại hoàn toàn từ bài tập môn học *VivuTour*
 | Lưu ảnh | Ổ đĩa máy chủ (dev) hoặc Cloudinary (deploy) |
 | Email | Hộp thư nội bộ (dev) hoặc Resend (deploy) |
 | Kiểm tra dữ liệu | Zod, dùng chung cho form và server |
-| Test | Vitest: unit test và integration test chạy với Postgres thật |
+| Test | Vitest (unit + integration với Postgres thật) · Playwright (E2E) · GitHub Actions CI |
 | Thanh toán | Interface `PaymentGateway` chung cho Mock, VNPay, SePay |
 
 ---
@@ -197,8 +202,17 @@ Mở **http://localhost:3000**.
 
 ```powershell
 docker compose exec db createdb -U postgres yadodvivu_test   # chỉ cần làm lần đầu
-npm test                                                     # → 45 passed
+npm test                                                     # unit + integration → 95 passed
+
+npx playwright install chromium                              # chỉ cần làm lần đầu
+npm run build
+npm run test:e2e                                             # E2E trên trình duyệt thật → 8 passed
 ```
+
+> ⚠️ `test:e2e` **reset dữ liệu mẫu** của database trong `DATABASE_URL` trước khi chạy. Đừng chạy trên DB có dữ liệu thật.
+> Xem lại từng bước test bằng giao diện: `npm run test:e2e:ui`.
+
+**CI:** mỗi lần push hoặc mở pull request, GitHub Actions (`.github/workflows/ci.yml`) tự chạy typecheck, unit/integration test, build và E2E. Xem kết quả ở tab **Actions** của repo. Nếu E2E lỗi, báo cáo kèm ảnh chụp được lưu thành artifact.
 
 Integration test chạy trên Postgres thật và cover các tình huống: 2 người tranh chỗ cuối, callback gửi lặp, sai số tiền, tiền về sau khi đơn hết hạn, voucher hết lượt, huỷ đơn và hoàn tiền, các quy tắc của trang quản trị, chặn file giả mạo ảnh và path traversal.
 
@@ -427,15 +441,20 @@ src/
 │   └── pricing.ts            # Tính giá: giảm nhóm, voucher
 └── server/
     ├── account.ts            # Hồ sơ, đổi/khôi phục mật khẩu, Google
+    ├── analytics.ts          # Doanh thu theo tháng, top tour, xuất CSV
     ├── admin.ts              # Nghiệp vụ quản trị + nhật ký thao tác
     ├── notifications.ts      # Email theo sự kiện của đơn
+    ├── reviews.ts            # Đánh giá, kiểm duyệt, tự hoàn thành đơn
     ├── tickets.ts            # Mã QR, check-in
+    ├── wishlist.ts           # Tour yêu thích
     ├── bookings.ts           # Giữ chỗ, hết hạn, huỷ, hoàn tiền
     ├── payments.ts           # Xử lý callback idempotent
     └── queries.ts            # Truy vấn cho các trang
 drizzle/                      # Migration SQL
 scripts/                      # migrate, seed
-tests/                        # Vitest
+tests/                        # Vitest (unit + integration)
+e2e/                          # Playwright (E2E)
+.github/workflows/ci.yml      # CI
 ```
 
 ### Database
@@ -474,7 +493,7 @@ Muốn đổi schema thì sửa `src/db/schema.ts`, sau đó chạy `npm run db:
 
 ## ⏱ Cron
 
-`vercel.json` gọi `/api/cron/expire-bookings` để huỷ các đơn quá hạn giữ chỗ. Nếu gói hosting giới hạn tần suất cron thì cũng không sao, vì mỗi lần có đơn mới app tự nhả các chỗ đang bị giữ quá hạn.
+`vercel.json` gọi `/api/cron/expire-bookings` để huỷ các đơn quá hạn giữ chỗ, và chuyển đơn đã đi xong sang "Đã hoàn thành" kèm gửi email mời đánh giá. Nếu gói hosting giới hạn tần suất cron thì cũng không sao, vì mỗi lần có đơn mới app tự nhả các chỗ đang bị giữ quá hạn.
 
 ## 🗺 Roadmap
 
@@ -488,9 +507,11 @@ Muốn đổi schema thì sửa `src/db/schema.ts`, sau đó chạy `npm run db:
 - [x] Email xác nhận kèm vé QR, email hoàn tiền, hộp thư dev
 - [x] Check-in vé bằng QR trên điện thoại
 - [x] Quên mật khẩu qua OTP, trang hồ sơ, đổi mật khẩu, đăng nhập Google
-- [ ] Đánh giá sau chuyến đi, danh sách yêu thích
-- [ ] Biểu đồ doanh thu, xuất báo cáo
-- [ ] E2E test (Playwright), CI với GitHub Actions
+- [x] Đánh giá sau chuyến đi (kiểm duyệt), tour yêu thích
+- [x] Biểu đồ doanh thu, top tour, xuất Excel
+- [x] E2E test (Playwright), CI với GitHub Actions
+
+**Ý tưởng tiếp theo:** đa ngôn ngữ (vi/en), tìm kiếm toàn văn có gợi ý, chat hỗ trợ, thông báo Zalo/SMS, chương trình điểm thưởng, sitemap + dữ liệu có cấu trúc cho SEO, deploy mẫu lên Vercel + Neon.
 
 ## 🙏 Ghi công
 

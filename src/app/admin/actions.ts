@@ -6,6 +6,7 @@ import { toFormState, type FormState } from "@/lib/form-state";
 import { requireAdmin } from "@/lib/session";
 import { saveImage } from "@/lib/storage";
 import * as admin from "@/server/admin";
+import { setReviewHidden } from "@/server/reviews";
 import { checkInTicket } from "@/server/tickets";
 
 /**
@@ -154,4 +155,10 @@ export async function markCompletedAction(code: string, _: FormState) {
 
 export async function checkInAction(code: string, _: FormState) {
   return run([`/admin/checkin/${code}`], (a) => checkInTicket(a, code), "✓ Đã check-in");
+}
+
+// ───────────── Kiểm duyệt đánh giá ─────────────
+
+export async function setReviewHiddenAction(id: string, hidden: boolean, _: FormState) {
+  return run(["/admin/reviews", "/tours"], (a) => setReviewHidden(a, id, hidden), hidden ? "Đã ẩn" : "Đã hiện");
 }

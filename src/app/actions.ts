@@ -11,7 +11,9 @@ import { currentUser, requireAdmin, requireUser } from "@/lib/session";
 import { cancelBooking, completeRefund, createBooking } from "@/server/bookings";
 import { processNotification, startPayment } from "@/server/payments";
 import { changePassword, requestPasswordReset, resetPassword, updateProfile } from "@/server/account";
+import { createReview } from "@/server/reviews";
 import { registerUser } from "@/server/users";
+import { toggleWishlist } from "@/server/wishlist";
 import { db } from "@/db";
 import { bookings, payments } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -172,4 +174,31 @@ export async function changePasswordAction(_: FormState, form: FormData): Promis
 export async function googleSignInAction(form: FormData) {
   const cb = String(form.get("callbackUrl") || "/");
   await signIn("google", { redirectTo: cb.startsWith("/") && !cb.startsWith("//") ? cb : "/" });
+}
+
+// ───────────── Đánh giá & yêu thích ─────────────
+
+export async function createReviewAction(code: string, _: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser(`/bookings/${code}`);
+  try {
+    await createReview(user.id, code, Object.fromEntries(form));
+  } catch (e) {
+    return toFormState(e);
+  }
+  revalidatePath(`/bookings/${code}`);
+  revalidatePath("/tours", "layout");
+  return { ok: "Cảm ơn bạn đã đánh giá!" };
+}
+
+/** Trả về trạng thái mới; chưa đăng nhập thì báo để client chuyển sang trang đăng nhập. */
+export async function toggleWishlistAction(tourId: string): Promise<{ wished?: boolean; login?: boolean; error?: string }> {
+  const user = await currentUser();
+  if (!user) return { login: true };
+  try {
+    const wished = await toggleWishlist(user.id, tourId);
+    revalidatePath("/wishlist");
+    return { wished };
+  } catch (e) {
+    return { error: toFormState(e)?.error };
+  }
 }

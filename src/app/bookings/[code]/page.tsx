@@ -7,7 +7,9 @@ import { formatDate, formatDateTime } from "@/lib/utils";
 import { refundPercent } from "@/server/bookings";
 import { getMyBooking, todayVN } from "@/server/queries";
 import { ticketQrDataUrl } from "@/server/tickets";
+import { createReviewAction } from "@/app/actions";
 import { CancelForm, Countdown, PayForm } from "./booking-actions";
+import { ReviewForm } from "./review-form";
 
 export const metadata = { title: "Chi tiết đơn" };
 
@@ -81,6 +83,21 @@ export default async function BookingDetailPage({
                 <p className="mt-1 text-sm text-ink/60">Xuất trình mã QR cho hướng dẫn viên khi khởi hành.</p>
                 {b.ticket.checkedInAt && <p className="mt-2 text-sm font-semibold text-emerald-700">✓ Đã check-in lúc {formatDateTime(b.ticket.checkedInAt)}</p>}
               </div>
+            </Card>
+          )}
+
+          {b.status === "COMPLETED" && (
+            <Card id="danh-gia">
+              <h2 className="mb-3 font-bold">Đánh giá chuyến đi</h2>
+              {b.review ? (
+                <div className="text-sm">
+                  <p className="text-xl text-amber-500">{"★".repeat(b.review.rating)}<span className="text-black/15">{"★".repeat(5 - b.review.rating)}</span></p>
+                  {b.review.comment && <p className="mt-2 whitespace-pre-line text-ink/70">{b.review.comment}</p>}
+                  <p className="mt-2 text-xs text-ink/40">Cảm ơn bạn đã đánh giá{b.review.isHidden ? " · Đánh giá đang bị ẩn do vi phạm quy định" : ""}.</p>
+                </div>
+              ) : (
+                <ReviewForm action={createReviewAction.bind(null, b.code)} />
+              )}
             </Card>
           )}
 

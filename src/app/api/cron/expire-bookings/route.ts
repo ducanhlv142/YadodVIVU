@@ -1,8 +1,9 @@
 import { env } from "@/lib/env";
 import { safeEqual } from "@/lib/payments/crypto";
 import { expireStaleBookings } from "@/server/bookings";
+import { autoCompleteBookings } from "@/server/reviews";
 
-/** Chạy định kỳ (vercel.json) để huỷ đơn quá hạn giữ chỗ và trả chỗ về kho. */
+/** Chạy định kỳ (vercel.json): huỷ đơn quá hạn giữ chỗ, hoàn thành đơn đã đi xong. */
 export async function GET(req: Request) {
   const secret = env().CRON_SECRET;
   const auth = req.headers.get("authorization") ?? "";
@@ -10,5 +11,7 @@ export async function GET(req: Request) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
   const expired = await expireStaleBookings();
-  return Response.json({ expired });
+  // Đơn đã đi xong → hoàn thành + email mời đánh giá
+  const completed = await autoCompleteBookings();
+  return Response.json({ expired, completed });
 }

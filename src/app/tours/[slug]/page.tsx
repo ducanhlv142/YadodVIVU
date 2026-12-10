@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Badge, ButtonLink, Card, Stars } from "@/components/ui";
 import { GROUP_DISCOUNT_TIERS, formatVnd } from "@/lib/pricing";
-import { formatDate } from "@/lib/utils";
+import { formatDate, formatDateTime } from "@/lib/utils";
+import { HeartButton } from "@/components/heart-button";
+import { currentUser } from "@/lib/session";
+import { listTourReviews, ratingBreakdown } from "@/server/reviews";
+import { wishlistIds } from "@/server/wishlist";
 import { CATEGORY_LABELS, getTourBySlug } from "@/server/queries";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -15,6 +19,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function TourDetailPage({ params }: Props) {
   const tour = await getTourBySlug((await params).slug);
   if (!tour) notFound();
+  const user = await currentUser();
+  const [reviewList, breakdown, wished] = await Promise.all([listTourReviews(tour.id), ratingBreakdown(tour.id), wishlistIds(user?.id)]);
 
   return (
     <div className="container-page py-10">
@@ -41,7 +47,10 @@ export default async function TourDetailPage({ params }: Props) {
             <Stars value={tour.rating} />
             {tour.reviewCount > 0 && <span className="text-xs text-ink/50">({tour.reviewCount} đánh giá)</span>}
           </div>
-          <h1 className="mt-3 text-3xl font-extrabold">{tour.title}</h1>
+          <div className="mt-3 flex items-start justify-between gap-4">
+            <h1 className="text-3xl font-extrabold">{tour.title}</h1>
+            <HeartButton tourId={tour.id} initial={wished.has(tour.id)} withLabel className="shrink-0" />
+          </div>
           <p className="mt-3 text-ink/70">{tour.description}</p>
           {tour.hotel && <p className="mt-2 text-sm text-ink/60">🏨 Lưu trú: {tour.hotel.name}{tour.hotel.stars ? ` (${tour.hotel.stars}★)` : ""}</p>}
 
@@ -55,6 +64,43 @@ export default async function TourDetailPage({ params }: Props) {
               </li>
             ))}
           </ol>
+
+          <h2 id="danh-gia" className="mt-12 text-xl font-bold">Đánh giá từ khách đã đi</h2>
+          {tour.reviewCount > 0 ? (
+            <>
+              <div className="mt-4 flex flex-wrap items-center gap-6 rounded-2xl bg-white p-5 ring-1 ring-black/5">
+                <div className="text-center">
+                  <div className="text-4xl font-extrabold text-amber-600">{tour.rating?.toFixed(1)}</div>
+                  <div className="text-xs text-ink/50">{tour.reviewCount} đánh giá</div>
+                </div>
+                <div className="min-w-48 flex-1 space-y-1">
+                  {[5, 4, 3, 2, 1].map((s) => (
+                    <div key={s} className="flex items-center gap-2 text-xs">
+                      <span className="w-6 text-ink/60">{s}★</span>
+                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-black/5">
+                        <div className="h-full rounded-full bg-amber-400" style={{ width: `${(breakdown[s] / tour.reviewCount) * 100}%` }} />
+                      </div>
+                      <span className="w-6 text-right text-ink/50">{breakdown[s]}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <ul className="mt-4 space-y-3">
+                {reviewList.map((r) => (
+                  <li key={r.id} className="rounded-2xl bg-white p-4 ring-1 ring-black/5">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="font-semibold">{r.author}</span>
+                      <span className="text-amber-500">{"★".repeat(r.rating)}<span className="text-black/15">{"★".repeat(5 - r.rating)}</span></span>
+                    </div>
+                    {r.comment && <p className="mt-2 whitespace-pre-line text-sm text-ink/70">{r.comment}</p>}
+                    <p className="mt-2 text-xs text-ink/40">{formatDateTime(r.createdAt)} · Đã đi tour</p>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p className="mt-3 text-sm text-ink/50">Chưa có đánh giá. Chỉ khách đã đi tour mới đánh giá được.</p>
+          )}
         </div>
 
         <aside className="lg:sticky lg:top-24 lg:self-start">

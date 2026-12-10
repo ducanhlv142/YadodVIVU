@@ -17,6 +17,7 @@ export async function Header() {
           {user ? (
             <>
               <Link href="/bookings" className="rounded-lg px-3 py-2 hover:bg-black/5">Đơn của tôi</Link>
+              <Link href="/wishlist" className="rounded-lg px-3 py-2 hover:bg-black/5" aria-label="Tour yêu thích">♡</Link>
               <Link href="/account" className="rounded-lg px-3 py-2 hover:bg-black/5">Tài khoản</Link>
               {user.role === "admin" && (
                 <Link href="/admin" className="rounded-lg px-3 py-2 text-brand-700 hover:bg-brand-50">Quản trị</Link>

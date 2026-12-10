@@ -1,11 +1,14 @@
 import { TourCard } from "@/components/tour-card";
+import { currentUser } from "@/lib/session";
+import { wishlistIds } from "@/server/wishlist";
 import { ButtonLink } from "@/components/ui";
 import { CATEGORY_LABELS, listDestinations, listTours, todayVN } from "@/server/queries";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [tours, destinations] = await Promise.all([listTours(), listDestinations()]);
+  const user = await currentUser();
+  const [tours, destinations, wished] = await Promise.all([listTours(), listDestinations(), wishlistIds(user?.id)]);
 
   return (
     <>
@@ -52,7 +55,7 @@ export default async function HomePage() {
         </div>
         {tours.length ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {tours.slice(0, 6).map((t) => <TourCard key={t.id} t={t} />)}
+            {tours.slice(0, 6).map((t) => <TourCard key={t.id} t={t} wished={wished.has(t.id)} />)}
           </div>
         ) : (
           <p className="rounded-2xl bg-white p-10 text-center text-ink/60">Chưa có tour nào đang mở bán. Chạy <code>npm run db:seed</code> để có dữ liệu mẫu.</p>

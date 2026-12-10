@@ -48,7 +48,15 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
         <input name="q" defaultValue={sp.q} placeholder="Mã đơn, tên khách, email, SĐT..." className="input max-w-sm" />
       </form>
 
-      <p className="mt-4 text-sm text-ink/60">{total} đơn</p>
+      <div className="mt-4 flex items-center justify-between">
+        <p className="text-sm text-ink/60">{total} đơn</p>
+        <a
+          href={`/admin/bookings/export?${new URLSearchParams({ ...(sp.status && { status: sp.status }), ...(sp.q && { q: sp.q }) })}`}
+          className="rounded-xl bg-white px-3 py-1.5 text-sm font-semibold ring-1 ring-black/10 hover:bg-black/[.03]"
+        >
+          ⬇ Xuất Excel (CSV)
+        </a>
+      </div>
       <div className="mt-2 overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
         <table className="w-full text-left text-sm">
           <thead className="bg-black/[.02] text-xs text-ink/50">

@@ -1,9 +1,8 @@
-import { and, asc, avg, count, desc, eq, gt, gte, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, avg, count, desc, eq, gt, isNull, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   bookings,
   destinations,
-  payments,
   refunds,
   reviews,
   tickets,
@@ -26,6 +25,8 @@ export type TourFilters = {
   category?: string;
   from?: string;
   maxPrice?: number;
+  /** Lấy cả tour không còn lịch khởi hành (dùng cho danh sách yêu thích). */
+  includeSoldOut?: boolean;
 };
 
 /** "Hôm nay" theo giờ Việt Nam, dạng YYYY-MM-DD. */
@@ -70,7 +71,8 @@ export async function listTours(f: TourFilters = {}) {
       destinationSlug: destinations.slug,
       minPrice: sql<number | null>`(${minPrice})`.mapWith(Number),
       nextDate: sql<string | null>`(${nextDate})`,
-      rating: sql<number | null>`(SELECT round(avg(${reviews.rating})::numeric, 1) FROM ${reviews} WHERE ${reviews.tourId} = ${tours.id})`.mapWith(Number),
+      rating: sql<number | null>`(SELECT round(avg(${reviews.rating})::numeric, 1) FROM ${reviews} WHERE ${reviews.tourId} = ${tours.id} AND NOT ${reviews.isHidden})`.mapWith(Number),
+      reviewCount: sql<number>`(SELECT count(*) FROM ${reviews} WHERE ${reviews.tourId} = ${tours.id} AND NOT ${reviews.isHidden})`.mapWith(Number),
     })
     .from(tours)
     .innerJoin(destinations, eq(destinations.id, tours.destinationId))
@@ -80,7 +82,7 @@ export async function listTours(f: TourFilters = {}) {
         isNull(tours.deletedAt),
         f.destination ? eq(destinations.slug, f.destination) : undefined,
         f.category ? eq(tours.category, f.category as (typeof tours.category.enumValues)[number]) : undefined,
-        sql`EXISTS (SELECT 1 FROM ${tourDepartures} WHERE ${depConds})`,
+        f.includeSoldOut ? undefined : sql`EXISTS (SELECT 1 FROM ${tourDepartures} WHERE ${depConds})`,
       ),
     )
     .orderBy(desc(tours.createdAt));
@@ -106,7 +108,7 @@ export async function getTourBySlug(slug: string) {
   const [stats] = await db
     .select({ avg: avg(reviews.rating), n: count() })
     .from(reviews)
-    .where(eq(reviews.tourId, tour.id));
+    .where(and(eq(reviews.tourId, tour.id), eq(reviews.isHidden, false)));
   return { ...tour, rating: stats.avg ? Number(stats.avg) : null, reviewCount: stats.n };
 }
 
@@ -144,6 +146,7 @@ export async function getMyBooking(userId: string, code: string) {
     with: {
       departure: { with: { tour: { with: { destination: true } } } },
       ticket: true,
+      review: true,
       payments: { orderBy: (p, { desc }) => [desc(p.createdAt)] },
     },
   });
@@ -151,11 +154,7 @@ export async function getMyBooking(userId: string, code: string) {
 }
 
 export async function adminOverview() {
-  const [[revenue], [pending], [paid], [refundReq], [customers]] = await Promise.all([
-    db
-      .select({ v: sql<number>`coalesce(sum(${payments.amount}), 0)`.mapWith(Number) })
-      .from(payments)
-      .where(and(eq(payments.status, "succeeded"), gte(payments.paidAt, sql`date_trunc('month', now())`))),
+  const [[pending], [paid], [refundReq], [customers]] = await Promise.all([
     db.select({ v: count() }).from(bookings).where(eq(bookings.status, "PENDING_PAYMENT")),
     db.select({ v: count() }).from(bookings).where(eq(bookings.status, "PAID")),
     db.select({ v: count() }).from(refunds).where(eq(refunds.status, "requested")),
@@ -197,7 +196,6 @@ export async function adminOverview() {
     .orderBy(asc(refunds.createdAt));
 
   return {
-    revenueThisMonth: revenue.v,
     pendingBookings: pending.v,
     paidBookings: paid.v,
     refundRequests: refundReq.v,

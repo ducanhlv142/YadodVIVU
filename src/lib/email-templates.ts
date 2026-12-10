@@ -103,3 +103,16 @@ ${button(link, "Đặt lại mật khẩu")}
 <p style="margin:20px 0 0;color:#888;font-size:13px">Nếu bạn không yêu cầu, hãy bỏ qua email này — mật khẩu của bạn vẫn an toàn.</p>`;
   return { subject: `[YadodVIVU] Mã khôi phục mật khẩu: ${p.code}`, html: layout("Khôi phục mật khẩu", body, p.appUrl), template: "password_reset" };
 }
+
+export function reviewInviteEmail(b: { appUrl: string; contactName: string; code: string; tourTitle: string }) {
+  const link = `${b.appUrl}/bookings/${encodeURIComponent(b.code)}#danh-gia`;
+  const stars = [1, 2, 3, 4, 5]
+    .map((n) => `<a href="${esc(link)}" style="font-size:30px;text-decoration:none;color:#f5a524">★</a>`)
+    .join("");
+  const body = `
+<h1 style="margin:0 0 8px;font-size:22px">Chuyến đi thế nào?</h1>
+<p style="margin:0 0 20px;color:#555">Chào ${esc(b.contactName)}, cảm ơn bạn đã đi <b>${esc(b.tourTitle)}</b> cùng YadodVIVU. Dành 1 phút đánh giá để giúp những du khách khác chọn tour nhé.</p>
+<div style="text-align:center;margin:0 0 20px">${stars}</div>
+${button(link, "Viết đánh giá")}`;
+  return { subject: `[YadodVIVU] Đánh giá chuyến đi ${b.tourTitle}`, html: layout("Đánh giá chuyến đi", body, b.appUrl), template: "review_invite" };
+}

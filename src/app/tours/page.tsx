@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { TourCard } from "@/components/tour-card";
+import { currentUser } from "@/lib/session";
+import { wishlistIds } from "@/server/wishlist";
 import { CATEGORY_LABELS, listDestinations, listTours, todayVN } from "@/server/queries";
 
 export const metadata: Metadata = { title: "Tất cả tour" };
@@ -14,7 +16,8 @@ export default async function ToursPage({ searchParams }: { searchParams: Promis
     from: sp.from && /^\d{4}-\d{2}-\d{2}$/.test(sp.from) ? sp.from : undefined,
     maxPrice: Number(sp.maxPrice) > 0 ? Number(sp.maxPrice) : undefined,
   };
-  const [tours, destinations] = await Promise.all([listTours(filters), listDestinations()]);
+  const user = await currentUser();
+  const [tours, destinations, wished] = await Promise.all([listTours(filters), listDestinations(), wishlistIds(user?.id)]);
 
   return (
     <div className="container-page py-10">
@@ -40,7 +43,7 @@ export default async function ToursPage({ searchParams }: { searchParams: Promis
 
       <p className="mt-6 text-sm text-ink/60">{tours.length} tour phù hợp</p>
       <div className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {tours.map((t) => <TourCard key={t.id} t={t} />)}
+        {tours.map((t) => <TourCard key={t.id} t={t} wished={wished.has(t.id)} />)}
       </div>
       {!tours.length && <p className="mt-6 rounded-2xl bg-white p-10 text-center text-ink/60">Không có tour phù hợp. Thử bỏ bớt bộ lọc nhé.</p>}
     </div>

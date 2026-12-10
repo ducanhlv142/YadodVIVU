@@ -4,7 +4,9 @@ import { paymentMode } from "@/lib/payments";
 import { formatVnd } from "@/lib/pricing";
 import { requireAdmin } from "@/lib/session";
 import { formatDate, formatDateTime } from "@/lib/utils";
+import { RevenueChart, TopToursBars } from "@/components/revenue-chart";
 import { adminRecentAudit } from "@/server/admin";
+import { monthlyRevenue, topTours } from "@/server/analytics";
 import { adminOverview } from "@/server/queries";
 
 export const metadata = { title: "Quản trị" };
@@ -12,10 +14,10 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
   await requireAdmin();
-  const [o, audit] = await Promise.all([adminOverview(), adminRecentAudit(15)]);
+  const [o, audit, monthly, top] = await Promise.all([adminOverview(), adminRecentAudit(15), monthlyRevenue(12), topTours(90, 5)]);
 
   const stats = [
-    { label: "Doanh thu tháng này", value: formatVnd(o.revenueThisMonth) },
+    { label: "Doanh thu thuần tháng này", value: formatVnd(monthly.at(-1)?.net ?? 0) },
     { label: "Đơn chờ thanh toán", value: o.pendingBookings },
     { label: "Đơn đã thanh toán", value: o.paidBookings },
     { label: "Yêu cầu hoàn tiền", value: o.refundRequests },
@@ -36,6 +38,19 @@ export default async function AdminPage() {
             <p className="mt-1 text-2xl font-extrabold">{s.value}</p>
           </Card>
         ))}
+      </div>
+
+      <div className="mt-6 grid gap-4 lg:grid-cols-[2fr_1fr]">
+        <Card>
+          <h2 className="font-bold">Doanh thu thuần theo tháng</h2>
+          <p className="mb-6 text-xs text-ink/50">12 tháng gần nhất · tiền thu trừ tiền đã hoàn · rê chuột vào cột để xem chi tiết</p>
+          <RevenueChart data={monthly} />
+        </Card>
+        <Card>
+          <h2 className="font-bold">Top tour</h2>
+          <p className="mb-5 text-xs text-ink/50">Theo doanh thu, đơn đặt trong 90 ngày qua</p>
+          <TopToursBars data={top} />
+        </Card>
       </div>
 
       {o.pendingRefunds.length > 0 && (
