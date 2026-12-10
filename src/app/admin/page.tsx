@@ -4,6 +4,7 @@ import { paymentMode } from "@/lib/payments";
 import { formatVnd } from "@/lib/pricing";
 import { requireAdmin } from "@/lib/session";
 import { formatDate, formatDateTime } from "@/lib/utils";
+import { adminRecentAudit } from "@/server/admin";
 import { adminOverview } from "@/server/queries";
 
 export const metadata = { title: "Quản trị" };
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
   await requireAdmin();
-  const o = await adminOverview();
+  const [o, audit] = await Promise.all([adminOverview(), adminRecentAudit(15)]);
 
   const stats = [
     { label: "Doanh thu tháng này", value: formatVnd(o.revenueThisMonth) },
@@ -22,9 +23,9 @@ export default async function AdminPage() {
   ];
 
   return (
-    <div className="container-page py-10">
+    <div>
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-extrabold">Bảng điều khiển</h1>
+        <h1 className="text-2xl font-extrabold">Tổng quan</h1>
         <span className="rounded-full bg-black/5 px-3 py-1 text-xs font-semibold">Thanh toán: {paymentMode()}</span>
       </div>
 
@@ -58,7 +59,7 @@ export default async function AdminPage() {
       )}
 
       <Card className="mt-8 overflow-x-auto">
-        <h2 className="mb-4 font-bold">Đơn mới nhất</h2>
+        <div className="mb-4 flex items-center justify-between"><h2 className="font-bold">Đơn mới nhất</h2><a href="/admin/bookings" className="text-sm font-semibold text-brand-700">Xem tất cả →</a></div>
         <table className="w-full text-left text-sm">
           <thead className="text-xs text-ink/50">
             <tr>
@@ -81,9 +82,18 @@ export default async function AdminPage() {
         {!o.latest.length && <p className="py-6 text-center text-sm text-ink/50">Chưa có đơn nào.</p>}
       </Card>
 
-      <p className="mt-8 text-sm text-ink/50">
-        Sắp làm: quản lý tour / lịch khởi hành / khách sạn / voucher, biểu đồ doanh thu (xem ROADMAP trong README).
-      </p>
+      <Card className="mt-8">
+        <h2 className="mb-4 font-bold">Nhật ký thao tác</h2>
+        <ul className="divide-y divide-black/5 text-sm">
+          {audit.map((a) => (
+            <li key={a.id} className="flex justify-between gap-3 py-2">
+              <span><b>{a.actor ?? "Hệ thống"}</b> · <span className="font-mono text-xs">{a.action}</span></span>
+              <span className="text-xs text-ink/50">{formatDateTime(a.createdAt)}</span>
+            </li>
+          ))}
+        </ul>
+        {!audit.length && <p className="text-sm text-ink/50">Chưa có thao tác nào.</p>}
+      </Card>
     </div>
   );
 }

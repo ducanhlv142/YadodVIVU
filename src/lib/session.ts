@@ -1,13 +1,24 @@
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 
-export async function currentUser() {
+/**
+ * User hiện tại, đối chiếu lại với DB (mỗi request 1 lần nhờ cache):
+ * tài khoản bị khoá hoặc bị xoá thì coi như chưa đăng nhập, quyền admin bị thu hồi có hiệu lực ngay.
+ */
+export const currentUser = cache(async () => {
   const session = await auth();
-  return session?.user ?? null;
-}
+  if (!session?.user?.id) return null;
+  const [row] = await db
+    .select({ id: users.id, name: users.name, email: users.email, role: users.role, isBlocked: users.isBlocked })
+    .from(users)
+    .where(eq(users.id, session.user.id));
+  if (!row || row.isBlocked) return null;
+  return row;
+});
 
 /** Bắt buộc đăng nhập — dùng trong Server Component / Server Action. */
 export async function requireUser(callbackUrl = "/") {
@@ -16,16 +27,9 @@ export async function requireUser(callbackUrl = "/") {
   return user;
 }
 
-/**
- * Bắt buộc là admin. Kiểm tra lại role trong DB (không chỉ tin JWT)
- * để thu hồi quyền / khoá tài khoản có hiệu lực ngay.
- */
+/** Bắt buộc là admin (role lấy từ DB, không chỉ tin JWT). */
 export async function requireAdmin() {
   const user = await requireUser("/admin");
-  const [row] = await db
-    .select({ role: users.role, isBlocked: users.isBlocked })
-    .from(users)
-    .where(eq(users.id, user.id));
-  if (!row || row.role !== "admin" || row.isBlocked) redirect("/");
+  if (user.role !== "admin") redirect("/");
   return user;
 }

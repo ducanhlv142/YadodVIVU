@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { auth, signOut } from "@/auth";
+import { signOut } from "@/auth";
+import { currentUser } from "@/lib/session";
 
 export async function Header() {
-  const session = await auth();
-  const user = session?.user;
+  const user = await currentUser();
 
   return (
     <header className="sticky top-0 z-30 border-b border-black/5 bg-sand/80 backdrop-blur">

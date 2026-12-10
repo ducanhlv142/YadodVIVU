@@ -3,10 +3,9 @@
 import { AuthError } from "next-auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { z } from "zod";
 import { signIn } from "@/auth";
 import { env } from "@/lib/env";
-import { isAppError } from "@/lib/errors";
+import { toFormState, type FormState } from "@/lib/form-state";
 import { MockGateway } from "@/lib/payments/mock";
 import { currentUser, requireAdmin, requireUser } from "@/lib/session";
 import { cancelBooking, completeRefund, createBooking } from "@/server/bookings";
@@ -17,14 +16,7 @@ import { bookings, payments } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
-export type FormState = { error?: string; fieldErrors?: Record<string, string[] | undefined> } | undefined;
-
-function toFormState(e: unknown): FormState {
-  if (e instanceof z.ZodError) return { error: "Vui lòng kiểm tra lại thông tin", fieldErrors: z.flattenError(e).fieldErrors };
-  if (isAppError(e)) return { error: e.message };
-  console.error(e);
-  return { error: "Có lỗi xảy ra, vui lòng thử lại" };
-}
+export type { FormState } from "@/lib/form-state";
 
 async function clientIp() {
   const h = await headers();

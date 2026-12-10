@@ -9,7 +9,7 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 ![Drizzle](https://img.shields.io/badge/Drizzle_ORM-C5F74F?logo=drizzle&logoColor=black)
 ![Tailwind](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-45_passed-success)
+![Tests](https://img.shields.io/badge/tests-69_passed-success)
 
 [Tính năng](#-tính-năng) · [Cài đặt](#-cài-đặt-từng-bước-windows) · [Thanh toán](#-thanh-toán-3-chế-độ) · [Kiến trúc](#-kiến-trúc) · [Roadmap](#-roadmap)
 
@@ -25,6 +25,8 @@ Dự án được viết lại hoàn toàn từ bài tập môn học *VivuTour*
 |:---:|:---:|:---:|
 | ![Đặt tour](docs/screenshots/dat-tour.png) | ![MockPay](docs/screenshots/mockpay.png) | ![Vé](docs/screenshots/ve-dien-tu.png) |
 
+<p align="center"><img src="docs/screenshots/admin-don.png" alt="Trang quản trị đơn" width="80%"></p>
+
 ## ✨ Tính năng
 
 **Khách hàng**
@@ -35,9 +37,15 @@ Dự án được viết lại hoàn toàn từ bài tập môn học *VivuTour*
 - Thanh toán qua **VNPay** (thẻ/QR) hoặc **chuyển khoản VietQR** (SePay), trang tự cập nhật khi tiền về
 - Vé điện tử, lịch sử đơn, **huỷ tour và hoàn tiền theo chính sách** (≥7 ngày trước khởi hành hoàn 100%, 3–6 ngày hoàn 50%, dưới 3 ngày không được huỷ)
 
-**Quản trị**
-- Dashboard: doanh thu tháng, đơn chờ, đơn đã thanh toán, danh sách đơn mới
-- Duyệt yêu cầu hoàn tiền
+**Quản trị** (`/admin`)
+- **Tổng quan:** doanh thu tháng, đơn chờ, đơn đã trả, yêu cầu hoàn tiền, nhật ký thao tác
+- **Tour:** tạo/sửa, lịch trình từng ngày (kéo lên xuống), ảnh bìa + gallery, đăng/ẩn, xoá mềm. Có checklist nhắc việc còn thiếu trước khi đăng
+- **Lịch khởi hành:** thêm ngày đi (ngày về tự tính), sửa giá, sức chứa, ngừng bán
+- **Điểm đến & khách sạn**, **mã giảm giá** (theo % có trần hoặc số tiền cố định, giới hạn lượt, thời hạn)
+- **Đơn đặt tour:** lọc theo trạng thái, tìm theo mã/tên/SĐT, phân trang, đánh dấu đã đi xong
+- **Người dùng:** khoá/mở khoá (bị đăng xuất ngay), cấp/thu hồi quyền admin
+- **Upload ảnh** lên máy chủ hoặc Cloudinary. File được kiểm tra theo nội dung thật, không chỉ theo đuôi
+- Các quy tắc an toàn: không đăng tour chưa có lịch trình, không giảm sức chứa dưới số chỗ đã bán, không xoá/huỷ lịch còn đơn, đổi giá không ảnh hưởng đơn cũ, mọi thao tác đều ghi nhật ký
 
 **Độ tin cậy** *(chỗ yếu nhất của bản cũ)*
 - 🔒 **Không bán vượt chỗ.** Hai người tranh chỗ cuối cùng thì chỉ một người được
@@ -55,6 +63,7 @@ Dự án được viết lại hoàn toàn từ bài tập môn học *VivuTour*
 | Database | PostgreSQL 16 + Drizzle ORM. Migration là file SQL thuần trong `drizzle/` |
 | Đăng nhập | Auth.js v5 (email/mật khẩu, JWT session) |
 | Giao diện | Tailwind CSS v4 |
+| Lưu ảnh | Ổ đĩa máy chủ (dev) hoặc Cloudinary (deploy) |
 | Kiểm tra dữ liệu | Zod, dùng chung cho form và server |
 | Test | Vitest: unit test và integration test chạy với Postgres thật |
 | Thanh toán | Interface `PaymentGateway` chung cho Mock, VNPay, SePay |
@@ -157,6 +166,12 @@ Mở **http://localhost:3000**.
 | `CHAOMUNG10` | −10%, tối đa 500.000 ₫, áp cho đơn từ 2 triệu |
 | `GIAM200K` | −200.000 ₫ (giới hạn 5 lượt) |
 
+**Thêm một tour mới (tài khoản admin):**
+1. Vào **Quản trị → Điểm đến & khách sạn**, thêm điểm đến (và khách sạn nếu có).
+2. Vào **Tour → + Tạo tour**, điền thông tin, tải ảnh bìa lên rồi bấm **Tạo tour**. Tour được lưu ở dạng nháp.
+3. Ở trang sửa tour: nhập **lịch trình** từng ngày, thêm **ngày khởi hành** với giá và số chỗ, thêm ảnh gallery nếu muốn.
+4. Tích **Đăng tour** rồi bấm **Lưu thay đổi**. Tour sẽ hiện ngay ở trang khách.
+
 **Thử nguyên luồng đặt tour:**
 1. Đăng nhập bằng tài khoản khách, chọn một tour rồi bấm **Đặt ngay**.
 2. Tăng lên 6 khách, nhập mã `CHAOMUNG10`, bấm **Giữ chỗ & tiếp tục**.
@@ -173,7 +188,7 @@ docker compose exec db createdb -U postgres yadodvivu_test   # chỉ cần làm 
 npm test                                                     # → 45 passed
 ```
 
-Integration test chạy trên Postgres thật và cover các tình huống: 2 người tranh chỗ cuối, callback gửi lặp, sai số tiền, tiền về sau khi đơn hết hạn, voucher hết lượt, huỷ đơn và hoàn tiền.
+Integration test chạy trên Postgres thật và cover các tình huống: 2 người tranh chỗ cuối, callback gửi lặp, sai số tiền, tiền về sau khi đơn hết hạn, voucher hết lượt, huỷ đơn và hoàn tiền, các quy tắc của trang quản trị, chặn file giả mạo ảnh và path traversal.
 
 ### 🩺 Lỗi hay gặp
 
@@ -186,6 +201,7 @@ Integration test chạy trên Postgres thật và cover các tình huống: 2 ng
 | Cổng 3000 đang bị dùng | Chạy `npm run dev -- -p 3001` và đổi `APP_URL` thành `http://localhost:3001` |
 | Đăng nhập xong vẫn bị đẩy ra ngoài | `AUTH_SECRET` vừa bị đổi. Tắt `npm run dev`, chạy lại rồi đăng nhập lại |
 | Ảnh tour không hiện | Mạng đang chặn `images.unsplash.com`. Web vẫn chạy bình thường |
+| Upload ảnh báo lỗi trên Vercel | Ổ đĩa Vercel không lưu lâu dài. Đặt `STORAGE_DRIVER=cloudinary` (xem mục Lưu ảnh) |
 
 ---
 
@@ -291,6 +307,24 @@ cloudflared tunnel --url http://localhost:3000     # hoặc: ngrok http 3000
 
 ---
 
+## 🖼 Lưu ảnh upload
+
+| `STORAGE_DRIVER` | Ảnh nằm ở | Dùng khi |
+|---|---|---|
+| `local` (mặc định) | Thư mục `UPLOAD_DIR` (mặc định `./uploads`), phục vụ qua `/api/uploads/...` | Chạy trên máy, hoặc VPS có ổ đĩa |
+| `cloudinary` | Cloudinary | Deploy lên Vercel hoặc host không có ổ đĩa lâu dài |
+
+Dùng Cloudinary: đăng ký miễn phí tại [cloudinary.com](https://cloudinary.com), lấy *Cloud name*, *API key*, *API secret* trong Dashboard, rồi điền:
+
+```env
+STORAGE_DRIVER="cloudinary"
+CLOUDINARY_CLOUD_NAME="..."
+CLOUDINARY_API_KEY="..."
+CLOUDINARY_API_SECRET="..."
+```
+
+Ảnh tối đa 5MB, nhận JPG, PNG, WEBP và AVIF. Định dạng được xác định theo nội dung file, nên file `.jpg` giả (ví dụ code PHP đổi đuôi) sẽ bị từ chối.
+
 ## 🏗 Kiến trúc
 
 ```mermaid
@@ -300,8 +334,8 @@ flowchart LR
     end
     subgraph N["Next.js"]
         SA[Server Actions<br/>app/actions.ts]
-        API[API routes<br/>IPN · webhook · cron]
-        SV[Nghiệp vụ<br/>server/bookings.ts<br/>server/payments.ts]
+        API[API routes<br/>IPN · webhook · cron · uploads]
+        SV[Nghiệp vụ<br/>server/bookings.ts<br/>server/payments.ts<br/>server/admin.ts]
         PG[PaymentGateway<br/>mock · vnpay · sepay]
     end
     DB[(PostgreSQL)]
@@ -318,17 +352,21 @@ flowchart LR
 ```
 src/
 ├── app/                      # Routes (App Router)
-│   ├── actions.ts            # Server Actions: đăng ký, đặt tour, thanh toán, huỷ, admin
+│   ├── actions.ts            # Server Actions: đăng ký, đặt tour, thanh toán, huỷ
 │   ├── api/payments/         # IPN VNPay, webhook SePay, return URL
 │   ├── api/cron/             # Job huỷ đơn quá hạn
 │   ├── pay/mock/             # Trang cổng giả lập
-│   ├── tours/ · book/ · bookings/ · admin/
+│   ├── admin/                # Trang quản trị + admin/actions.ts
+│   ├── api/uploads/          # Phục vụ ảnh upload (local)
+│   ├── tours/ · book/ · bookings/
 ├── db/schema.ts              # Toàn bộ schema DB
 ├── lib/
 │   ├── payments/             # PaymentGateway + mock / vnpay / sepay
+│   ├── storage.ts            # Lưu ảnh: local / Cloudinary, kiểm tra file
 │   ├── env.ts                # Đọc và chặn cấu hình nguy hiểm
 │   └── pricing.ts            # Tính giá: giảm nhóm, voucher
 └── server/
+    ├── admin.ts              # Nghiệp vụ quản trị + nhật ký thao tác
     ├── bookings.ts           # Giữ chỗ, hết hạn, huỷ, hoàn tiền
     ├── payments.ts           # Xử lý callback idempotent
     └── queries.ts            # Truy vấn cho các trang
@@ -380,9 +418,9 @@ Muốn đổi schema thì sửa `src/db/schema.ts`, sau đó chạy `npm run db:
 - [x] Đặt tour: giữ chỗ, voucher, giảm giá nhóm
 - [x] Thanh toán: Mock, VNPay, SePay; idempotency, hết hạn, tiền về muộn
 - [x] Vé điện tử, trang đơn của tôi, huỷ và hoàn tiền theo chính sách
-- [ ] Admin CRUD: tour, lịch khởi hành, khách sạn, voucher, người dùng
+- [x] Quản trị: tour, lịch trình, lịch khởi hành, điểm đến, khách sạn, voucher, người dùng, đơn, nhật ký
+- [x] Upload ảnh (máy chủ / Cloudinary)
 - [ ] Email xác nhận kèm vé có mã QR (Resend + React Email)
-- [ ] Upload ảnh (Cloudinary / R2)
 - [ ] Đánh giá sau chuyến đi, danh sách yêu thích
 - [ ] Đăng nhập Google, quên mật khẩu qua OTP email
 - [ ] Biểu đồ doanh thu, xuất báo cáo

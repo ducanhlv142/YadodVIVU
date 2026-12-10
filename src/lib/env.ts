@@ -31,6 +31,13 @@ const schema = z.object({
   SEPAY_ACCOUNT_NUMBER: z.string().optional(),
   SEPAY_ACCOUNT_NAME: z.string().optional(),
   SEPAY_PAYMENT_PREFIX: z.string().default("YDV"),
+
+  STORAGE_DRIVER: z.enum(["local", "cloudinary"]).default("local"),
+  UPLOAD_DIR: z.string().default("./uploads"),
+  CLOUDINARY_CLOUD_NAME: z.string().optional(),
+  CLOUDINARY_API_KEY: z.string().optional(),
+  CLOUDINARY_API_SECRET: z.string().optional(),
+  CLOUDINARY_FOLDER: z.string().default("yadodvivu"),
 });
 
 export type Env = z.infer<typeof schema>;
@@ -69,8 +76,17 @@ export function assertSafePaymentConfig(env: Env) {
     errors.push("AUTH_SECRET quá yếu cho production");
   }
 
+  if (env.STORAGE_DRIVER === "cloudinary") {
+    for (const k of ["CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET"] as const) {
+      if (!env[k]) errors.push(`Thiếu ${k}`);
+    }
+  }
+  if (env.STORAGE_DRIVER === "local" && process.env.VERCEL) {
+    errors.push("Vercel không lưu file lâu dài — đặt STORAGE_DRIVER=cloudinary");
+  }
+
   if (errors.length) {
-    throw new Error(`Cấu hình thanh toán không hợp lệ:\n- ${errors.join("\n- ")}`);
+    throw new Error(`Cấu hình không hợp lệ:\n- ${errors.join("\n- ")}`);
   }
 }
 
