@@ -72,6 +72,8 @@ export const users = pgTable("users", {
   passwordHash: text("password_hash"),
   role: userRole("role").notNull().default("customer"),
   isBlocked: boolean("is_blocked").notNull().default(false),
+  /** Tăng lên khi đổi/khôi phục mật khẩu → mọi phiên đăng nhập cũ hết hiệu lực. */
+  sessionVersion: integer("session_version").notNull().default(0),
   createdAt: createdAt(),
 });
 
@@ -314,6 +316,9 @@ export const tickets = pgTable("tickets", {
     .references(() => bookings.id),
   code: text("code").notNull().unique(),
   issuedAt: timestamp("issued_at", { withTimezone: true }).notNull().defaultNow(),
+  /** Thời điểm hướng dẫn viên quét QR xác nhận khách đã có mặt. */
+  checkedInAt: timestamp("checked_in_at", { withTimezone: true }),
+  checkedInBy: uuid("checked_in_by").references(() => users.id),
 });
 
 /** Mỗi đơn đã hoàn thành được review đúng một lần. */
@@ -350,6 +355,45 @@ export const wishlists = pgTable(
     createdAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.tourId] })],
+);
+
+// ───────────────────────── Email & khôi phục mật khẩu ─────────────────────────
+
+export const emailStatus = pgEnum("email_status", ["sent", "failed", "logged"]);
+
+/** Nhật ký mọi email đã gửi. Khi dev (EMAIL_DRIVER=console) dùng làm hộp thư xem tại /dev/mailbox. */
+export const emailLogs = pgTable(
+  "email_logs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    to: text("to").notNull(),
+    subject: text("subject").notNull(),
+    template: text("template").notNull(),
+    html: text("html").notNull(),
+    status: emailStatus("status").notNull(),
+    provider: text("provider").notNull(),
+    providerId: text("provider_id"),
+    error: text("error"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("email_logs_created_idx").on(t.createdAt)],
+);
+
+/** Mã OTP khôi phục mật khẩu. Chỉ lưu hash, giới hạn số lần nhập sai. */
+export const passwordResetTokens = pgTable(
+  "password_reset_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    codeHash: text("code_hash").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("password_reset_user_idx").on(t.userId, t.createdAt)],
 );
 
 export const auditLogs = pgTable("audit_logs", {

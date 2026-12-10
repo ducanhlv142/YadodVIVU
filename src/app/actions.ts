@@ -3,13 +3,14 @@
 import { AuthError } from "next-auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { signIn } from "@/auth";
+import { signIn, signOut } from "@/auth";
 import { env } from "@/lib/env";
 import { toFormState, type FormState } from "@/lib/form-state";
 import { MockGateway } from "@/lib/payments/mock";
 import { currentUser, requireAdmin, requireUser } from "@/lib/session";
 import { cancelBooking, completeRefund, createBooking } from "@/server/bookings";
 import { processNotification, startPayment } from "@/server/payments";
+import { changePassword, requestPasswordReset, resetPassword, updateProfile } from "@/server/account";
 import { registerUser } from "@/server/users";
 import { db } from "@/db";
 import { bookings, payments } from "@/db/schema";
@@ -122,4 +123,53 @@ export async function completeRefundAction(form: FormData) {
   const admin = await requireAdmin();
   await completeRefund(admin.id, String(form.get("refundId")));
   revalidatePath("/admin");
+}
+
+// ───────────── Tài khoản: quên mật khẩu, hồ sơ, Google ─────────────
+
+export async function requestResetAction(_: FormState, form: FormData): Promise<FormState> {
+  const email = String(form.get("email") ?? "");
+  try {
+    await requestPasswordReset(email);
+  } catch (e) {
+    return toFormState(e);
+  }
+  redirect(`/reset-password?email=${encodeURIComponent(email.trim().toLowerCase())}&sent=1`);
+}
+
+export async function resetPasswordAction(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await resetPassword(Object.fromEntries(form));
+  } catch (e) {
+    return toFormState(e);
+  }
+  redirect("/login?reset=1");
+}
+
+export async function updateProfileAction(_: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser("/account");
+  try {
+    await updateProfile(user.id, Object.fromEntries(form));
+  } catch (e) {
+    return toFormState(e);
+  }
+  revalidatePath("/account");
+  return { ok: "Đã lưu thông tin" };
+}
+
+export async function changePasswordAction(_: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser("/account");
+  try {
+    await changePassword(user.id, Object.fromEntries(form));
+  } catch (e) {
+    return toFormState(e);
+  }
+  // Mọi phiên (kể cả phiên này) đã hết hiệu lực → đăng nhập lại bằng mật khẩu mới
+  await signOut({ redirect: false });
+  redirect("/login?changed=1");
+}
+
+export async function googleSignInAction(form: FormData) {
+  const cb = String(form.get("callbackUrl") || "/");
+  await signIn("google", { redirectTo: cb.startsWith("/") && !cb.startsWith("//") ? cb : "/" });
 }

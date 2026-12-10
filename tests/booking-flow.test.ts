@@ -66,7 +66,7 @@ async function payWithMock(userId: string, code: string, opts: { outcome?: "succ
 }
 
 beforeEach(async () => {
-  await db.execute(sql`TRUNCATE audit_logs, refunds, tickets, payments, voucher_redemptions, booking_travelers,
+  await db.execute(sql`TRUNCATE email_logs, password_reset_tokens, audit_logs, refunds, tickets, payments, voucher_redemptions, booking_travelers,
     bookings, reviews, wishlists, tour_departures, tour_itinerary_days, tour_images, tours, hotels, destinations,
     vouchers, users RESTART IDENTITY CASCADE`);
 });

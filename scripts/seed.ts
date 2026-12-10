@@ -47,7 +47,7 @@ async function main() {
   if (process.env.NODE_ENV === "production") throw new Error("Không seed trên production");
 
   await db.execute(sql`TRUNCATE
-    audit_logs, refunds, tickets, payments, voucher_redemptions, booking_travelers, bookings,
+    email_logs, password_reset_tokens, audit_logs, refunds, tickets, payments, voucher_redemptions, booking_travelers, bookings,
     reviews, wishlists, tour_departures, tour_itinerary_days, tour_images, tours, hotels,
     destinations, vouchers, users RESTART IDENTITY CASCADE`);
 

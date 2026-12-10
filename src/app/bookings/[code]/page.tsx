@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/session";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import { refundPercent } from "@/server/bookings";
 import { getMyBooking, todayVN } from "@/server/queries";
+import { ticketQrDataUrl } from "@/server/tickets";
 import { CancelForm, Countdown, PayForm } from "./booking-actions";
 
 export const metadata = { title: "Chi tiết đơn" };
@@ -71,10 +72,15 @@ export default async function BookingDetailPage({
           </Card>
 
           {b.ticket && (
-            <Card className="border-2 border-dashed border-brand-500 bg-brand-50">
-              <p className="text-xs font-semibold uppercase tracking-widest text-brand-700">Vé điện tử</p>
-              <p className="mt-1 font-mono text-3xl font-extrabold tracking-wider">{b.ticket.code}</p>
-              <p className="mt-1 text-sm text-ink/60">Xuất trình mã này cho hướng dẫn viên khi khởi hành.</p>
+            <Card className="flex flex-wrap items-center gap-5 border-2 border-dashed border-brand-500 bg-brand-50">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={await ticketQrDataUrl(b.ticket.code)} alt={`QR vé ${b.ticket.code}`} className="size-36 rounded-xl bg-white p-1" />
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-widest text-brand-700">Vé điện tử</p>
+                <p className="mt-1 font-mono text-3xl font-extrabold tracking-wider">{b.ticket.code}</p>
+                <p className="mt-1 text-sm text-ink/60">Xuất trình mã QR cho hướng dẫn viên khi khởi hành.</p>
+                {b.ticket.checkedInAt && <p className="mt-2 text-sm font-semibold text-emerald-700">✓ Đã check-in lúc {formatDateTime(b.ticket.checkedInAt)}</p>}
+              </div>
             </Card>
           )}
 

@@ -6,6 +6,7 @@ import { toFormState, type FormState } from "@/lib/form-state";
 import { requireAdmin } from "@/lib/session";
 import { saveImage } from "@/lib/storage";
 import * as admin from "@/server/admin";
+import { checkInTicket } from "@/server/tickets";
 
 /**
  * Server Actions của trang quản trị.
@@ -147,4 +148,10 @@ export async function setUserRoleAction(userId: string, role: "customer" | "admi
 
 export async function markCompletedAction(code: string, _: FormState) {
   return run(["/admin/bookings"], (a) => admin.markBookingCompleted(a, code), "Đã đánh dấu hoàn thành");
+}
+
+// ───────────── Check-in vé ─────────────
+
+export async function checkInAction(code: string, _: FormState) {
+  return run([`/admin/checkin/${code}`], (a) => checkInTicket(a, code), "✓ Đã check-in");
 }

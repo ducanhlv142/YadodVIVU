@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ActionForm, Checkbox, Field, ImageField, Submit } from "@/components/admin/form";
+import { ActionForm, Checkbox, Field, ImageField, Submit } from "@/components/form";
 import type { FormState } from "@/lib/form-state";
 import { uploadImageAction } from "../actions";
 

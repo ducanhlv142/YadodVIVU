@@ -1,4 +1,4 @@
-import { ActionForm, Field, ImageField, Submit } from "@/components/admin/form";
+import { ActionForm, Field, ImageField, Submit } from "@/components/form";
 import { Card } from "@/components/ui";
 import { adminListDestinations } from "@/server/admin";
 import {

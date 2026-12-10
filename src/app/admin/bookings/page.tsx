@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ActionForm, Submit } from "@/components/admin/form";
+import { ActionForm, Submit } from "@/components/form";
 import { BookingStatusBadge } from "@/components/ui";
 import { formatVnd } from "@/lib/pricing";
 import { formatDate, formatDateTime } from "@/lib/utils";

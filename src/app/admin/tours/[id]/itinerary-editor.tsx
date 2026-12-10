@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ActionForm, Submit } from "@/components/admin/form";
+import { ActionForm, Submit } from "@/components/form";
 import type { FormState } from "@/lib/form-state";
 
 type Day = { title: string; description: string };

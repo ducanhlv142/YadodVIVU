@@ -9,7 +9,7 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 ![Drizzle](https://img.shields.io/badge/Drizzle_ORM-C5F74F?logo=drizzle&logoColor=black)
 ![Tailwind](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-69_passed-success)
+![Tests](https://img.shields.io/badge/tests-85_passed-success)
 
 [Tính năng](#-tính-năng) · [Cài đặt](#-cài-đặt-từng-bước-windows) · [Thanh toán](#-thanh-toán-3-chế-độ) · [Kiến trúc](#-kiến-trúc) · [Roadmap](#-roadmap)
 
@@ -25,7 +25,9 @@ Dự án được viết lại hoàn toàn từ bài tập môn học *VivuTour*
 |:---:|:---:|:---:|
 | ![Đặt tour](docs/screenshots/dat-tour.png) | ![MockPay](docs/screenshots/mockpay.png) | ![Vé](docs/screenshots/ve-dien-tu.png) |
 
-<p align="center"><img src="docs/screenshots/admin-don.png" alt="Trang quản trị đơn" width="80%"></p>
+| Quản trị đơn | Email vé điện tử | Check-in trên điện thoại |
+|:---:|:---:|:---:|
+| ![Quản trị đơn](docs/screenshots/admin-don.png) | ![Email vé](docs/screenshots/email-ve.png) | ![Check-in](docs/screenshots/checkin-mobile.png) |
 
 ## ✨ Tính năng
 
@@ -35,7 +37,9 @@ Dự án được viết lại hoàn toàn từ bài tập môn học *VivuTour*
 - Đặt tour **giữ chỗ 15 phút**, có đồng hồ đếm ngược
 - Ưu đãi nhóm tự động (từ 3 khách −5%, từ 6 khách −10%, từ 10 khách −15%) và mã giảm giá
 - Thanh toán qua **VNPay** (thẻ/QR) hoặc **chuyển khoản VietQR** (SePay), trang tự cập nhật khi tiền về
-- Vé điện tử, lịch sử đơn, **huỷ tour và hoàn tiền theo chính sách** (≥7 ngày trước khởi hành hoàn 100%, 3–6 ngày hoàn 50%, dưới 3 ngày không được huỷ)
+- **Vé điện tử có mã QR**, gửi kèm email ngay khi thanh toán xong
+- Lịch sử đơn, **huỷ tour và hoàn tiền theo chính sách** (≥7 ngày trước khởi hành hoàn 100%, 3–6 ngày hoàn 50%, dưới 3 ngày không được huỷ). Có email báo khi gửi yêu cầu và khi đã hoàn
+- **Tài khoản:** đăng ký, đăng nhập bằng email hoặc Google, **quên mật khẩu qua mã OTP gửi email**, trang hồ sơ, đổi mật khẩu
 
 **Quản trị** (`/admin`)
 - **Tổng quan:** doanh thu tháng, đơn chờ, đơn đã trả, yêu cầu hoàn tiền, nhật ký thao tác
@@ -43,7 +47,9 @@ Dự án được viết lại hoàn toàn từ bài tập môn học *VivuTour*
 - **Lịch khởi hành:** thêm ngày đi (ngày về tự tính), sửa giá, sức chứa, ngừng bán
 - **Điểm đến & khách sạn**, **mã giảm giá** (theo % có trần hoặc số tiền cố định, giới hạn lượt, thời hạn)
 - **Đơn đặt tour:** lọc theo trạng thái, tìm theo mã/tên/SĐT, phân trang, đánh dấu đã đi xong
+- **Check-in vé:** hướng dẫn viên quét QR trên vé bằng camera điện thoại → mở thẳng trang xác nhận, mỗi vé chỉ check-in được một lần
 - **Người dùng:** khoá/mở khoá (bị đăng xuất ngay), cấp/thu hồi quyền admin
+- **Nhật ký email:** xem lại mọi email hệ thống đã gửi
 - **Upload ảnh** lên máy chủ hoặc Cloudinary. File được kiểm tra theo nội dung thật, không chỉ theo đuôi
 - Các quy tắc an toàn: không đăng tour chưa có lịch trình, không giảm sức chứa dưới số chỗ đã bán, không xoá/huỷ lịch còn đơn, đổi giá không ảnh hưởng đơn cũ, mọi thao tác đều ghi nhật ký
 
@@ -53,6 +59,7 @@ Dự án được viết lại hoàn toàn từ bài tập môn học *VivuTour*
 - 💰 **Server tự tính giá** và so khớp số tiền cổng báo về. Không tin giá client gửi lên
 - ⏰ **Tiền về muộn vẫn xử lý đúng.** Còn chỗ thì xác nhận, hết chỗ thì tự tạo yêu cầu hoàn tiền
 - 🛡️ Mật khẩu hash bằng bcrypt, quyền admin kiểm tra lại trong DB, chống open-redirect, key bí mật chỉ nằm trong `.env`
+- 🔑 **Đổi hoặc khôi phục mật khẩu là mọi thiết bị bị đăng xuất.** Mã OTP chỉ lưu dạng hash, dùng một lần, hết hạn sau 15 phút, khoá sau 5 lần nhập sai, tối đa 3 lần xin mã mỗi 15 phút. Không ai dò được email nào đã đăng ký
 - 🚫 **App từ chối khởi động** nếu cấu hình thanh toán nguy hiểm, ví dụ bật production trên máy dev
 
 ## 🧱 Công nghệ
@@ -64,6 +71,7 @@ Dự án được viết lại hoàn toàn từ bài tập môn học *VivuTour*
 | Đăng nhập | Auth.js v5 (email/mật khẩu, JWT session) |
 | Giao diện | Tailwind CSS v4 |
 | Lưu ảnh | Ổ đĩa máy chủ (dev) hoặc Cloudinary (deploy) |
+| Email | Hộp thư nội bộ (dev) hoặc Resend (deploy) |
 | Kiểm tra dữ liệu | Zod, dùng chung cho form và server |
 | Test | Vitest: unit test và integration test chạy với Postgres thật |
 | Thanh toán | Interface `PaymentGateway` chung cho Mock, VNPay, SePay |
@@ -180,6 +188,10 @@ Mở **http://localhost:3000**.
 5. Đăng nhập bằng tài khoản admin, vào **Quản trị** rồi bấm **Đã hoàn tiền xong**.
 
 > Những lần sau chỉ cần mở Docker Desktop, rồi chạy `npm run db:up` và `npm run dev`.
+>
+> **Sau mỗi lần `git pull`**, chạy thêm `npm install` và `npm run db:migrate` để cập nhật thư viện và bảng mới (lệnh này không xoá dữ liệu).
+
+**Xem email khi chạy trên máy:** mặc định email không được gửi đi thật mà lưu vào hộp thư nội bộ. Mở **http://localhost:3000/dev/mailbox** để xem email vé, mã khôi phục mật khẩu...
 
 ### Bước 6 (tuỳ chọn): Chạy test
 
@@ -201,6 +213,8 @@ Integration test chạy trên Postgres thật và cover các tình huống: 2 ng
 | Cổng 3000 đang bị dùng | Chạy `npm run dev -- -p 3001` và đổi `APP_URL` thành `http://localhost:3001` |
 | Đăng nhập xong vẫn bị đẩy ra ngoài | `AUTH_SECRET` vừa bị đổi. Tắt `npm run dev`, chạy lại rồi đăng nhập lại |
 | Ảnh tour không hiện | Mạng đang chặn `images.unsplash.com`. Web vẫn chạy bình thường |
+| Không nhận được email (mã quên mật khẩu, vé) | Khi dev, email nằm ở `/dev/mailbox`. Khi đã cấu hình Resend, xem **Quản trị → Nhật ký email** để biết lỗi gửi |
+| Lỗi `column "session_version" does not exist` | Chưa chạy `npm run db:migrate` sau khi pull code mới |
 | Upload ảnh báo lỗi trên Vercel | Ổ đĩa Vercel không lưu lâu dài. Đặt `STORAGE_DRIVER=cloudinary` (xem mục Lưu ảnh) |
 
 ---
@@ -325,6 +339,50 @@ CLOUDINARY_API_SECRET="..."
 
 Ảnh tối đa 5MB, nhận JPG, PNG, WEBP và AVIF. Định dạng được xác định theo nội dung file, nên file `.jpg` giả (ví dụ code PHP đổi đuôi) sẽ bị từ chối.
 
+## ✉️ Email
+
+| `EMAIL_DRIVER` | Hành vi |
+|---|---|
+| `console` (mặc định) | Không gửi đi thật. Lưu vào DB, xem tại `/dev/mailbox` (khi chạy `npm run dev`; ở bản build chỉ admin xem được) |
+| `resend` | Gửi thật qua [Resend](https://resend.com) (gói free 3.000 email/tháng) |
+
+Bật gửi thật:
+1. Đăng ký Resend, tạo API key.
+2. Muốn gửi tới mọi địa chỉ thì cần **xác minh domain** của bạn trong Resend. Nếu chưa có domain, Resend chỉ cho gửi tới chính email đăng ký tài khoản, đủ để thử.
+3. Điền vào `.env`:
+   ```env
+   EMAIL_DRIVER="resend"
+   RESEND_API_KEY="re_..."
+   EMAIL_FROM="YadodVIVU <no-reply@domain-cua-ban.com>"
+   ```
+
+Hệ thống gửi email khi: thanh toán thành công (kèm vé QR), gửi yêu cầu hoàn tiền, đã hoàn tiền, và khi xin mã khôi phục mật khẩu. Gửi email lỗi không làm hỏng thanh toán. Mọi email đều được ghi nhật ký.
+
+> Chế độ `production` bắt buộc dùng `resend`. App sẽ không chạy nếu còn để `console`.
+
+## 🔐 Đăng nhập Google (tuỳ chọn)
+
+Để trống hai biến bên dưới thì nút Google tự ẩn.
+
+1. Vào [Google Cloud Console](https://console.cloud.google.com) → **APIs & Services → Credentials → Create credentials → OAuth client ID** (loại *Web application*).
+2. **Authorized redirect URI:** `http://localhost:3000/api/auth/callback/google` (khi deploy, thêm `<APP_URL>/api/auth/callback/google`).
+3. Điền vào `.env`:
+   ```env
+   AUTH_GOOGLE_ID="....apps.googleusercontent.com"
+   AUTH_GOOGLE_SECRET="..."
+   ```
+
+Chỉ nhận email Google đã xác minh. Nếu email đó đã có tài khoản thì hai cách đăng nhập dùng chung một tài khoản. Tài khoản tạo bằng Google có thể đặt thêm mật khẩu trong trang **Tài khoản**.
+
+## 🎫 Vé QR & check-in
+
+- Mã QR trên vé (hiện ở trang đơn và trong email) chứa link `<APP_URL>/admin/checkin/<mã vé>`.
+- Hướng dẫn viên đăng nhập tài khoản admin trên điện thoại, rồi mở camera quét QR của khách. Link mở thẳng trang check-in, chỉ cần bấm **Xác nhận khách đã có mặt**.
+- Mỗi vé chỉ check-in được một lần. Vé của đơn đã huỷ hoặc đang hoàn tiền thì bị từ chối. Quét nhầm ngày cũng có cảnh báo.
+- Không quét được thì vào **Quản trị → Check-in vé** để nhập mã tay.
+
+> Để quét được từ điện thoại, `APP_URL` phải là địa chỉ điện thoại truy cập được: URL sau khi deploy, hoặc URL tunnel khi chạy trên máy.
+
 ## 🏗 Kiến trúc
 
 ```mermaid
@@ -363,10 +421,15 @@ src/
 ├── lib/
 │   ├── payments/             # PaymentGateway + mock / vnpay / sepay
 │   ├── storage.ts            # Lưu ảnh: local / Cloudinary, kiểm tra file
+│   ├── email.ts              # Gửi email: console / Resend + nhật ký
+│   ├── email-templates.ts    # Mẫu email HTML
 │   ├── env.ts                # Đọc và chặn cấu hình nguy hiểm
 │   └── pricing.ts            # Tính giá: giảm nhóm, voucher
 └── server/
+    ├── account.ts            # Hồ sơ, đổi/khôi phục mật khẩu, Google
     ├── admin.ts              # Nghiệp vụ quản trị + nhật ký thao tác
+    ├── notifications.ts      # Email theo sự kiện của đơn
+    ├── tickets.ts            # Mã QR, check-in
     ├── bookings.ts           # Giữ chỗ, hết hạn, huỷ, hoàn tiền
     ├── payments.ts           # Xử lý callback idempotent
     └── queries.ts            # Truy vấn cho các trang
@@ -387,7 +450,9 @@ Thay đổi lớn nhất so với bản cũ: **tách tour khỏi lịch khởi h
 | `payments` | Mỗi lần thanh toán. `(provider, provider_txn_id)` là UNIQUE để chống xử lý trùng |
 | `refunds` | Yêu cầu hoàn tiền |
 | `vouchers`, `voucher_redemptions` | Mã giảm giá và lượt đã dùng |
-| `tickets`, `reviews`, `wishlists`, `audit_logs` | Vé, đánh giá, yêu thích, nhật ký |
+| `tickets` | Vé + thời điểm check-in |
+| `email_logs`, `password_reset_tokens` | Nhật ký email, mã OTP khôi phục (chỉ lưu hash) |
+| `reviews`, `wishlists`, `audit_logs` | Đánh giá, yêu thích, nhật ký thao tác |
 
 Tiền lưu dạng **số nguyên VND**, không dùng float.
 
@@ -420,9 +485,10 @@ Muốn đổi schema thì sửa `src/db/schema.ts`, sau đó chạy `npm run db:
 - [x] Vé điện tử, trang đơn của tôi, huỷ và hoàn tiền theo chính sách
 - [x] Quản trị: tour, lịch trình, lịch khởi hành, điểm đến, khách sạn, voucher, người dùng, đơn, nhật ký
 - [x] Upload ảnh (máy chủ / Cloudinary)
-- [ ] Email xác nhận kèm vé có mã QR (Resend + React Email)
+- [x] Email xác nhận kèm vé QR, email hoàn tiền, hộp thư dev
+- [x] Check-in vé bằng QR trên điện thoại
+- [x] Quên mật khẩu qua OTP, trang hồ sơ, đổi mật khẩu, đăng nhập Google
 - [ ] Đánh giá sau chuyến đi, danh sách yêu thích
-- [ ] Đăng nhập Google, quên mật khẩu qua OTP email
 - [ ] Biểu đồ doanh thu, xuất báo cáo
 - [ ] E2E test (Playwright), CI với GitHub Actions
 

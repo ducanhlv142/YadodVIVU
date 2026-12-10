@@ -38,6 +38,13 @@ const schema = z.object({
   CLOUDINARY_API_KEY: z.string().optional(),
   CLOUDINARY_API_SECRET: z.string().optional(),
   CLOUDINARY_FOLDER: z.string().default("yadodvivu"),
+
+  EMAIL_DRIVER: z.enum(["console", "resend"]).default("console"),
+  EMAIL_FROM: z.string().default("YadodVIVU <onboarding@resend.dev>"),
+  RESEND_API_KEY: z.string().optional(),
+
+  AUTH_GOOGLE_ID: z.string().optional(),
+  AUTH_GOOGLE_SECRET: z.string().optional(),
 });
 
 export type Env = z.infer<typeof schema>;
@@ -80,6 +87,13 @@ export function assertSafePaymentConfig(env: Env) {
     for (const k of ["CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET"] as const) {
       if (!env[k]) errors.push(`Thiếu ${k}`);
     }
+  }
+  if (env.EMAIL_DRIVER === "resend" && !env.RESEND_API_KEY) errors.push("Thiếu RESEND_API_KEY");
+  if (mode === "production" && env.EMAIL_DRIVER === "console") {
+    errors.push("Production phải gửi email thật — đặt EMAIL_DRIVER=resend");
+  }
+  if (Boolean(env.AUTH_GOOGLE_ID) !== Boolean(env.AUTH_GOOGLE_SECRET)) {
+    errors.push("Cần cả AUTH_GOOGLE_ID và AUTH_GOOGLE_SECRET để bật đăng nhập Google");
   }
   if (env.STORAGE_DRIVER === "local" && process.env.VERCEL) {
     errors.push("Vercel không lưu file lâu dài — đặt STORAGE_DRIVER=cloudinary");

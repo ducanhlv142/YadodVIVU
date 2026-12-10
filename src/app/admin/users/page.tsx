@@ -1,4 +1,4 @@
-import { ActionForm, Submit } from "@/components/admin/form";
+import { ActionForm, Submit } from "@/components/form";
 import { Badge } from "@/components/ui";
 import { formatVnd } from "@/lib/pricing";
 import { requireAdmin } from "@/lib/session";

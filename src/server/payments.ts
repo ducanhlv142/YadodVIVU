@@ -13,6 +13,7 @@ import {
   type VerifiedNotification,
 } from "@/lib/payments";
 import { issueTicket, reholdSeats } from "./bookings";
+import { notifyBookingPaid, notifyRefundRequested } from "./notifications";
 
 /** Khách bấm "Thanh toán" → tạo 1 bản ghi payment + link/QR từ cổng. */
 export async function startPayment(opts: {
@@ -69,7 +70,11 @@ export type NotificationOutcome =
 export async function processNotification(provider: ProviderId, input: NotificationInput) {
   const gateway = getGateway(provider);
   const n = await gateway.verifyNotification(input); // ném lỗi nếu sai chữ ký
-  return applyVerifiedNotification(provider, n);
+  const result = await applyVerifiedNotification(provider, n);
+  // Gửi email sau khi transaction đã commit — lỗi gửi mail không ảnh hưởng thanh toán
+  if (result.outcome === "confirmed" && result.bookingId) await notifyBookingPaid(result.bookingId);
+  if (result.outcome === "refund_required" && result.refundId) await notifyRefundRequested(result.refundId);
+  return result;
 }
 
 /**
@@ -82,7 +87,7 @@ export async function applyVerifiedNotification(
   provider: ProviderId,
   n: VerifiedNotification,
   now = new Date(),
-): Promise<{ outcome: NotificationOutcome; bookingCode?: string }> {
+): Promise<{ outcome: NotificationOutcome; bookingCode?: string; bookingId?: string; refundId?: string }> {
   return db.transaction(async (tx) => {
     // 1. Tìm payment + booking, khoá dòng → các callback cùng đơn được xử lý tuần tự
     let payment: Payment | undefined;
@@ -179,7 +184,7 @@ export async function applyVerifiedNotification(
     if (booking.status === "PENDING_PAYMENT") {
       await tx.update(bookings).set({ status: "PAID", paidAt: now }).where(eq(bookings.id, booking.id));
       await issueTicket(tx, booking.id);
-      return { outcome: "confirmed" as const, bookingCode: booking.code };
+      return { outcome: "confirmed" as const, bookingCode: booking.code, bookingId: booking.id };
     }
 
     if ((booking.status === "EXPIRED" || booking.status === "CANCELLED") && (await reholdSeats(tx, booking))) {
@@ -188,14 +193,14 @@ export async function applyVerifiedNotification(
         .set({ status: "PAID", paidAt: now, cancelledAt: null })
         .where(eq(bookings.id, booking.id));
       await issueTicket(tx, booking.id);
-      return { outcome: "confirmed" as const, bookingCode: booking.code };
+      return { outcome: "confirmed" as const, bookingCode: booking.code, bookingId: booking.id };
     }
 
     // Hết chỗ sau khi hết hạn, hoặc khách trả 2 lần → phải hoàn
     if (booking.status === "EXPIRED" || booking.status === "CANCELLED") {
       await tx.update(bookings).set({ status: "REFUND_REQUESTED" }).where(eq(bookings.id, booking.id));
     }
-    await tx.insert(refunds).values({
+    const [refund] = await tx.insert(refunds).values({
       bookingId: booking.id,
       paymentId: payment.id,
       amount: payment.amount,
@@ -203,7 +208,7 @@ export async function applyVerifiedNotification(
         booking.status === "PAID"
           ? "Thanh toán trùng cho đơn đã thanh toán"
           : "Tiền về sau khi đơn hết hạn và tour đã hết chỗ",
-    });
-    return { outcome: "refund_required" as const, bookingCode: booking.code };
+    }).returning({ id: refunds.id });
+    return { outcome: "refund_required" as const, bookingCode: booking.code, refundId: refund.id };
   });
 }

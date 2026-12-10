@@ -17,6 +17,7 @@ import { newBookingCode, newTicketCode } from "@/lib/codes";
 import { env } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import { computePrice } from "@/lib/pricing";
+import { notifyRefundCompleted, notifyRefundRequested } from "./notifications";
 
 export const MAX_TRAVELERS_PER_BOOKING = 20;
 
@@ -203,7 +204,7 @@ function daysUntil(startDate: string, now: Date) {
  * - Đã trả: tạo yêu cầu hoàn tiền theo chính sách, admin duyệt.
  */
 export async function cancelBooking(userId: string, code: string, now = new Date()) {
-  return db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx) => {
     const [b] = await tx
       .select()
       .from(bookings)
@@ -233,22 +234,27 @@ export async function cancelBooking(userId: string, code: string, now = new Date
         .limit(1);
       if (!paid) throw new AppError("NOT_FOUND", "Không tìm thấy giao dịch thanh toán");
       await tx.update(bookings).set({ status: "REFUND_REQUESTED" }).where(eq(bookings.id, b.id));
-      await tx.insert(refunds).values({
-        bookingId: b.id,
-        paymentId: paid.id,
-        amount: Math.floor((paid.amount * percent) / 100),
-        reason: `Khách huỷ, hoàn ${percent}% theo chính sách`,
-      });
-      return { status: "REFUND_REQUESTED" as const, percent };
+      const [refund] = await tx
+        .insert(refunds)
+        .values({
+          bookingId: b.id,
+          paymentId: paid.id,
+          amount: Math.floor((paid.amount * percent) / 100),
+          reason: `Khách huỷ, hoàn ${percent}% theo chính sách`,
+        })
+        .returning({ id: refunds.id });
+      return { status: "REFUND_REQUESTED" as const, percent, refundId: refund.id };
     }
 
     throw new AppError("BOOKING_NOT_PAYABLE", "Đơn ở trạng thái này không thể huỷ");
   });
+  if (result.status === "REFUND_REQUESTED") await notifyRefundRequested(result.refundId);
+  return result;
 }
 
 /** Admin xác nhận đã hoàn tiền (chuyển khoản tay / qua cổng) → nhả chỗ. */
 export async function completeRefund(adminId: string, refundId: string, now = new Date()) {
-  return db.transaction(async (tx) => {
+  await db.transaction(async (tx) => {
     const [r] = await tx.select().from(refunds).where(eq(refunds.id, refundId)).for("update");
     if (!r || r.status === "completed" || r.status === "rejected") {
       throw new AppError("NOT_FOUND", "Yêu cầu hoàn tiền không hợp lệ");
@@ -266,6 +272,7 @@ export async function completeRefund(adminId: string, refundId: string, now = ne
       if (holdsSeats) await releaseHold(tx, b);
     }
   });
+  await notifyRefundCompleted(refundId);
 }
 
 export { reholdSeats };

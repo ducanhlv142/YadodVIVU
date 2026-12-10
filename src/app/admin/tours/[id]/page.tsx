@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ActionForm, Field, ImageField, Submit } from "@/components/admin/form";
+import { ActionForm, Field, ImageField, Submit } from "@/components/form";
 import { Badge, Card } from "@/components/ui";
 import { formatVnd } from "@/lib/pricing";
 import { formatDate } from "@/lib/utils";
